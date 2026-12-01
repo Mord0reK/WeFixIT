@@ -243,6 +243,12 @@ Wyzwalacze sygnalizują konflikt SQLSTATE `45000`, co aplikacja mapuje na
 obsłużone kody odpowiedzi (422/409/500), bo normalny przepływ sprawdza te
 same reguły przed zapisem.
 
+Pliki bazy otaczają ciała wyzwalaczy separatorem `DELIMITER`, ponieważ
+klient `mariadb`/`mysql` tnie strumień po każdym średniku i ucinałby
+wewnętrzne średniki ciała triggera. phpMyAdmin rozpoznaje separator
+natywnie, a importer bazy testowej (`tests/lib.php`) usuwa linie
+`DELIMITER` i wysyła każdy blok w całości przez PDO.
+
 ### Wersja pusta
 Pusta edycja bazy danych jak sama nazwa wskazuje nie zawiera żadnych danych w sobie. Zalecane użycie w środowisku produkcyjnym.
 

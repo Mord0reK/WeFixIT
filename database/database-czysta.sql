@@ -514,6 +514,12 @@ JOIN uzytkownicy u ON u.id = p.uzytkownik_id;
 -- początek < nowy koniec oraz istniejący koniec > nowy początek, więc
 -- przedziały stykające się granicami nie kolidują.
 
+-- Klient mariadb/mysql tnie strumień po średniku, więc ciała wyzwalaczy
+-- z wewnętrznymi średnikami otaczamy separatorem DELIMITER. Importer bazy
+-- testowej (tests/lib.php) usuwa te linie i wysyła bloki w całości, a
+-- phpMyAdmin rozpoznaje separator natywnie.
+DELIMITER ;;
+
 CREATE TRIGGER trg_godziny_pracy_przed_wstawieniem
 BEFORE INSERT ON godziny_pracy
 FOR EACH ROW
@@ -529,7 +535,11 @@ FOR EACH ROW
     ) THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Przedział grafiku nachodzi na aktywny wpis pracownika.';
-    END IF;
+    END IF;;
+
+DELIMITER ;
+
+DELIMITER ;;
 
 CREATE TRIGGER trg_godziny_pracy_przed_zmiana
 BEFORE UPDATE ON godziny_pracy
@@ -547,12 +557,16 @@ FOR EACH ROW
     ) THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Przedział grafiku nachodzi na aktywny wpis pracownika.';
-    END IF;
+    END IF;;
+
+DELIMITER ;
 
 -- Nieobecność o statusie oczekująca lub zatwierdzona zajmuje okres, więc nowy
 -- aktywny wniosek nie może go nakrywać. Statusy terminalne nie blokują,
 -- bo wniosek odrzucona lub anulowana nie istnieje dla grafiku. Predykat
 -- nakładania dat jest identyczny z pracownik_absence_overlap_exists().
+
+DELIMITER ;;
 
 CREATE TRIGGER trg_nieobecnosci_przed_wstawieniem
 BEFORE INSERT ON nieobecnosci
@@ -568,7 +582,11 @@ FOR EACH ROW
     ) THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Nieobecność nachodzi na aktywny wniosek pracownika.';
-    END IF;
+    END IF;;
+
+DELIMITER ;
+
+DELIMITER ;;
 
 CREATE TRIGGER trg_nieobecnosci_przed_zmiana
 BEFORE UPDATE ON nieobecnosci
@@ -585,4 +603,6 @@ FOR EACH ROW
     ) THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Nieobecność nachodzi na aktywny wniosek pracownika.';
-    END IF;
+    END IF;;
+
+DELIMITER ;
