@@ -355,6 +355,84 @@ function test_db(): PDO
     return $pdo;
 }
 
+// Zwraca true, gdy fragment zawiera wyłącznie komentarze i puste linie.
+// Takie fragmenty pomijamy zamiast wysyłać pustych zapytań do serwera.
+function reset_database_is_blank_chunk(string $statement): bool
+{
+    foreach (preg_split('/\r\n|\n|\r/', $statement) ?: [] as $line) {
+        $line = trim($line);
+
+        if ($line === '' || strpos($line, '--') === 0) {
+            continue;
+        }
+
+        return false;
+    }
+
+    return true;
+}
+
+/*
+    Dzieli plik SQL na instrukcje z uwzględnieniem bloków DELIMITER.
+
+    Klient mariadb/mysql tnie strumień po średniku, dlatego ciała wyzwalaczy
+    z wewnętrznymi średnikami są w plikach bazy otoczone separatorem
+    (DELIMITER ;; ... DELIMITER ;). PDO wysyła treść do serwera i polecenia
+    DELIMITER nie rozumie, więc zamieniamy ten mechanizm na własny podział:
+    zwykłe fragmenty pliku trafiają do jednego wielozapytaniowego exec tak
+    jak dotychczas (granice instrukcji wyznacza serwer), a każdy blok
+    DELIMITER wysyłamy w całości jako pojedynczą instrukcję.
+*/
+function reset_database_statements(string $sql): array
+{
+    $statements = [];
+    $plain = '';
+    $block = null;
+
+    foreach (preg_split('/\r\n|\n|\r/', $sql) ?: [] as $line) {
+        if (preg_match('/^\s*DELIMITER\s+(\S+)\s*$/i', $line, $match) === 1) {
+            if ($block === null) {
+                // Otwarcie bloku zamyka zgromadzony zwykły fragment pliku.
+                if (!reset_database_is_blank_chunk($plain)) {
+                    $statements[] = $plain;
+                }
+
+                $plain = '';
+                $block = '';
+            } else {
+                if (reset_database_is_blank_chunk($block)) {
+                    throw new RuntimeException('Plik SQL zawiera pusty blok DELIMITER.');
+                }
+
+                // Blok kończy się podwójnym średnikiem;; potrzebnym klientowi
+                // mariadb/mysql. PDO wysyła blok jako jedno zapytanie, więc
+                // normalizujemy końcówkę do pojedynczego średnika, żeby po
+                // instrukcji nie została pusta.
+                $statements[] = rtrim($block, " \t\r\n;") . ";\n";
+                $block = null;
+            }
+
+            continue;
+        }
+
+        if ($block === null) {
+            $plain .= $line . "\n";
+        } else {
+            $block .= $line . "\n";
+        }
+    }
+
+    if ($block !== null) {
+        throw new RuntimeException('Plik SQL zawiera niedomknięty blok DELIMITER.');
+    }
+
+    if (!reset_database_is_blank_chunk($plain)) {
+        $statements[] = $plain;
+    }
+
+    return $statements;
+}
+
 // Resetuje bazę testową do stanu z podanego pliku SQL. Bazę najpierw tworzymy
 // (jeśli pozwalają na to uprawnienia), a potem importujemy schemat i dane —
 // dzięki temu każde uruchomienie startuje z czystego stanu.
@@ -382,7 +460,9 @@ function reset_database(string $sqlFile): void
         // Brak uprawnień CREATE DATABASE nie jest błędem, gdy baza już istnieje.
     }
 
-    test_db()->exec((string) file_get_contents($sqlPath));
+    foreach (reset_database_statements((string) file_get_contents($sqlPath)) as $statement) {
+        test_db()->exec($statement);
+    }
 }
 
 // ---------------------------------------------------------------------------
