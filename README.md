@@ -59,6 +59,7 @@ erDiagram
     uzytkownicy o|--o{ nieobecnosci : "rozpatruje"
     uslugi_pracownikow ||--o{ rezerwacje : "dotyczy"
     uzytkownicy o|--o{ log_zdarzen : "jest aktorem"
+    uzytkownicy ||--o{ tokeny_resetu_hasla : "resetuje hasło przez"
 
     uzytkownicy {
         INT id PK
@@ -169,6 +170,16 @@ erDiagram
         CHAR ip_hash
         DATETIME utworzono
     }
+
+    tokeny_resetu_hasla {
+        INT id PK
+        INT uzytkownik_id FK
+        CHAR token_hash UK
+        DATETIME wygasa
+        BOOLEAN uzyty
+        DATETIME utworzono
+        DATETIME zaktualizowano
+    }
 ```
 
 Diagram pokazuje logiczne typy i relacje. W schemacie wszystkie typy całkowite
@@ -190,6 +201,47 @@ obcego do `uzytkownicy`, ponieważ nieudana próba może dotyczyć nieistniejąc
 konta. Limit wynosi 10 prób dla e-maila lub 20 dla IP w oknie 15 minut; starsze
 wpisy są usuwane przez `rate_limit_cleanup()`. Tabela nie zawiera jawnych
 e-maili, adresów IP ani haseł.
+
+### Tabela tokeny_resetu_hasla
+
+`tokeny_resetu_hasla` obsługuje reset zapomnianego hasła. Do bazy trafia
+wyłącznie SHA-256 tokenu (`token_hash`, 64 znaki hex), nigdy jego jawna
+wartość — wykradnięcie zrzutu bazy nie pozwala złożyć działającego linku.
+Token jest jednorazowy (`uzyty`) i wygasa po godzinie (`wygasa`); czas liczy
+serwer bazy przez `NOW()`, więc różnice stref czasowych PHP nie wpływają na
+ważność. `CHECK chk_tokeny_resetu_wygasa` wymaga `wygasa > utworzono`, a
+klucz obcy do `uzytkownicy` ma `ON DELETE CASCADE`, bo token jest bezużyteczny
+bez konta. Nowa prośba kasuje poprzednie nieużyte tokeny konta, więc w obiegu
+jest zawsze najwyżej jeden link; dodatkowo kolejna prośba w ciągu dwóch minut
+nie tworzy nowego tokenu ani maila.
+
+### Widoki, funkcje i wyzwalacze
+
+Oprócz tabel baza zawiera obiekty, które egzekują reguły po stronie serwera
+i upraszczają odczyt danych:
+
+- `fn_czas_trwania_tekst(minuty)` — składa czytelny czas trwania usługi
+  (np. `90` → `1 godz. 30 min`); funkcja `DETERMINISTIC` i `NO SQL`, więc
+  tworzy się także przy włączonym logowaniu binarnym.
+- `fn_dzien_tygodnia_nazwa(dzien)` — zwraca polską nazwę dnia tygodnia.
+- `widok_oferta` — aktywne usługi z aktywnych kategorii z liczbą aktywnych
+  wykonawców i czasem trwania złożonym funkcją SQL; korzysta z niego strona
+  `/oferta` zamiast duplikować te złączenia w PHP.
+- `widok_grafik_pracownikow` — tygodniowy grafik z nazwami dni tygodnia
+  i danymi pracowników, wygodny do przeglądu kalendarza.
+- `trg_godziny_pracy_przed_wstawieniem` i `trg_godziny_pracy_przed_zmiana` —
+  blokują nakładanie się aktywnych przedziałów grafiku tego samego pracownika
+  w tym samym dniu tygodnia; przedziały stykające się granicami nie kolidują.
+  Reguła jest identyczna z tą w aplikacji (`app/przedzialy.php`), więc obejście
+  API nie osłabi integralności danych.
+- `trg_nieobecnosci_przed_wstawieniem` i `trg_nieobecnosci_przed_zmiana` —
+  blokują nakładanie się nieobecności o statusie `oczekujaca` lub
+  `zatwierdzona`; statusy terminalne (`odrzucona`, `anulowana`) nie blokują,
+  bo wycofany wniosek nie istnieje dla grafiku.
+
+Wyzwalacze sygnalizują konflikt SQLSTATE `45000`, co aplikacja mapuje na
+obsłużone kody odpowiedzi (422/409/500), bo normalny przepływ sprawdza te
+same reguły przed zapisem.
 
 ### Wersja pusta
 Pusta edycja bazy danych jak sama nazwa wskazuje nie zawiera żadnych danych w sobie. Zalecane użycie w środowisku produkcyjnym.
@@ -242,7 +294,7 @@ WeFixIT to system rezerwacji dla serwisu komputerowego z trzema rolami: klient, 
 
 | Rola | Dostęp |
 |------|--------|
-| Niezalogowany | `/`, `/login`, `/register`, `/oferta`, `/usluga?id=…`, `POST /api/auth/login`, `POST /api/auth/register` |
+| Niezalogowany | `/`, `/login`, `/register`, `/reset-hasla`, `/oferta`, `/usluga?id=…`, `POST /api/auth/login`, `POST /api/auth/register`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password` |
 | Klient (`klient`) | `/`, `/oferta`, `/usluga?id=…`, `/rezerwacja`, `/panel`, `/profil`, `GET /api/me`, `PATCH /api/profile`, `GET /api/availability`, `POST /api/reservations`, `PATCH /api/client-reservations` |
 | Pracownik (`pracownik`) | `/`, `/oferta`, `/usluga?id=…`, `/panel`, `/pracownik`, `/profil`, `GET /api/me`, `PATCH /api/profile`, `GET /api/availability`, `PATCH /api/employee-reservations` |
 | Administrator (`admin`) | `/`, jak pracownik oraz `/rezerwacja`, `/admin`, `/kategorie`, `/uslugi`, `/pracownicy`, `/pracownicy-uslugi?id=…`, `/pracownicy-dostepnosc?id=…`, `/uzytkownicy`, `/rezerwacje`, `/log`, `/eksport?typ=rezerwacje`, `/eksport?typ=uzytkownicy` i `/api/admin/*` |
@@ -281,6 +333,8 @@ decyzji administratora.
 |----------------|------|-------------------------------|
 | `POST /api/auth/register` | tak | 201 sukces, 409 zajęty e-mail, 422 błędy walidacji, 415 zły `Content-Type` |
 | `POST /api/auth/login` | tak | 200 sukces z rolą, 401 błędne dane logowania, 422 błędy walidacji, 415 zły `Content-Type`, 429 zbyt wiele nieudanych prób |
+| `POST /api/auth/forgot-password` | tak | 200 zawsze ta sama odpowiedź, 422 nieprawidłowy e-mail, 403 brak CSRF, 415 zły `Content-Type` |
+| `POST /api/auth/reset-password` | tak | 200 hasło zmienione, 409 zły, zużyty lub wygasły token, 422 błędy walidacji tokenu lub hasła, 403 brak CSRF, 415 zły `Content-Type` |
 | `POST /api/auth/logout` | tak | 200 sukces, 403 brak CSRF, 405 zła metoda |
 | `GET /api/me` | nie | 200 dane zalogowanego użytkownika, 401 brak sesji |
 | `PATCH /api/profile` | tak | 200 sukces, 401 brak sesji, 403 brak CSRF, 409 zajęty e-mail, 422 błędy walidacji |
@@ -328,6 +382,53 @@ identyfikator sesji jest odświeżany (`session_regenerate_id`), a token CSRF
 rotowany. Operacje zmieniające stan wymagają nagłówka `X-CSRF-Token` zgodnego
 z tokenem zapisanym w sesji. Formularze korzystają z `fetch()` i wymagają
 włączonego JavaScriptu.
+
+#### Reset zapomnianego hasła
+
+Reset hasła przebiega przez stronę `/reset-hasla` dostępną z linku
+„Nie pamiętasz hasła?” na stronie logowania:
+
+1. Klient podaje e-mail w `POST /api/auth/forgot-password`. Odpowiedź jest
+   zawsze taka sama (`200`), więc po niej nie da się rozpoznać, czy konto
+   istnieje; dla aktywnego konta powstaje jednorazowy token i wysyłany jest
+   mail z linkiem `/reset-hasla?token=…`.
+2. Nowy token zastępuje wszystkie nieużyte tokeny konta, a kolejna prośba
+   w ciągu dwóch minut nie tworzy nowego maila, więc skrzynki nie da się
+   zasypać żądaniami.
+3. Token z linku i nowe hasło trafiają do `POST /api/auth/reset-password`.
+   Zapis wykonywany jest w transakcji pod blokadą wiersza token (`FOR UPDATE`
+   razem z wierszem konta): zły, zużyty lub wygasły token dostaje wspólny
+   komunikat `409`, a udany reset unieważnia wszystkie tokeny konta.
+4. Po udanym resecie zdarzenie `haslo_zresetowane` trafia do `log_zdarzen`,
+   a porażka wysyłki maila — zdarzenie `reset_mail_nieudany` poziomu
+   `warning`.
+
+Reguły nowego hasła są wspólne z rejestracją (`user_password_errors()`),
+więc obie ścieżki akceptują dokładnie te same hasła.
+
+#### Maile przez Proton Mail
+
+Wysyłka maili jest opcjonalna i nie wymaga żadnej zależności — `app/mail.php`
+zawiera minimalny klient SMTP (EHLO, STARTTLS, AUTH LOGIN) na `fsockopen`,
+bo wbudowana funkcja `mail()` PHP umie korzystać tylko z lokalnego sendmaila
+i nie uwierzytelni się w Proton Mail. Szablony maili (powitanie po rejestracji,
+potwierdzenie rezerwacji, link resetu hasła) definiuje `app/powiadomienia.php`.
+
+Konfiguracja znajduje się w `.env` i obsługuje dwa warianty Proton Mail:
+
+- **Proton Mail Bridge** (konta płatne): aplikacja mostka słucha lokalnie,
+  więc `MAIL_HOST=127.0.0.1`, `MAIL_PORT=1025`,
+  `MAIL_ENCRYPTION=starttls`, a `MAIL_USERNAME` i `MAIL_PASSWORD` to dane
+  logowania mostka pokazane w aplikacji Bridge.
+- **Token SMTP** (plany Business): `MAIL_HOST=smtp.protonmail.com`,
+  `MAIL_PORT=587`, `MAIL_ENCRYPTION=starttls`, `MAIL_USERNAME` to nazwa
+  tokenu, a `MAIL_PASSWORD` to wartość tokenu utworzonego w
+  Ustawieniach Proton.
+
+`MAIL_FROM_EMAIL` musi być adresem konta Proton lub domeny zweryfikowanej
+w Proton, inaczej serwer odrzuci wysyłkę. `MAIL_ENABLED=false` (domyślnie)
+wyłącza wysyłkę, a aplikacja działa bez zmian — potwierdzenia są opcjonalne
+i porażka SMTP nigdy nie przerywa rejestracji, rezerwacji ani resetu hasła.
 
 ### Zrealizowano w Etapie 3 — panel administratora
 
@@ -459,7 +560,10 @@ Serwer egzekwuje reguły, których nie da się wyrazić samym schematem:
   `pracownik_schedule_set_active()`: blokują profil `FOR UPDATE` i używają
   warunku `existing.start < new.end AND existing.end > new.start`. Przedziały
   stykające się granicami nie kolidują, a dokładny duplikat dostaje osobny
-  komunikat z naruszenia `UNIQUE`.
+  komunikat z naruszenia `UNIQUE`. Te samą regułę egzekują po stronie bazy
+  wyzwalacze `trg_godziny_pracy_przed_wstawieniem`
+  i `trg_godziny_pracy_przed_zmiana`, więc ominięcie API nie osłabi
+  integralności grafiku.
 - **Ostatni aktywny administrator.** Baza nie ma constraintu „co najmniej
   jeden admin”. `uzytkownik_update()` blokuje wiersze administratorów w
   kolejności `id`, sprawdza, czy operacja nie odbiera roli lub nie dezaktywuje
@@ -477,8 +581,9 @@ Serwer egzekwuje reguły, których nie da się wyrazić samym schematem:
   `uslugi.aktywna`.
 - **Nakładanie nieobecności.** `pracownik_absence_overlap_exists()` odrzuca
   wniosek, jeśli w tym samym okresie istnieje nieobecność o statusie innym niż
-  `odrzucona` lub `anulowana`. Baza nie ma constraintu wykluczającego
-  nakładanie zakresów dat.
+  `odrzucona` lub `anulowana`. Dodatkowo wyzwalacze
+  `trg_nieobecnosci_przed_wstawieniem` i `trg_nieobecnosci_przed_zmiana`
+  blokują ten sam konflikt po stronie bazy.
 - **Maszyny stanów.** Dozwolone przejścia rezerwacji i nieobecności są
   zamkniętymi listami w `app/rezerwacje.php` i `app/pracownicy_dostepnosc.php`.
   Baza dopuszcza każdy status z `ENUM`, więc to serwer pilnuje kolejności zmian.
@@ -656,10 +761,16 @@ w kodzie:
   `zatwierdzona`, `odrzucona`, `anulowana`).
 - REST API pod `/api/*` obsługujące AJAX i używające tych samych modułów
   domenowych co widoki SSR.
-- 253 automatycznie uruchamiane testy HTTP w CI na MariaDB 11.4, w tym test
-  równoległego zajęcia terminu (test 194).
+- 314 automatycznie uruchamianych testów HTTP w CI na MariaDB 11.4, w tym test
+  równoległego zajęcia terminu (test 194) oraz testy resetu hasła i obiektów
+  SQL (testy 254–280).
 - Wspólna reguła nakładania przedziałów wydzielona do `app/przedzialy.php`
   i używana zarówno przez grafik pracowników, jak i przez rezerwacje.
+- Widoki, funkcje i wyzwalacze SQL egzekujące reguły integralności po stronie
+  bazy oraz widok `widok_oferta` używany przez stronę oferty.
+- Reset zapomnianego hasła jednorazowymi tokenami (SHA-256 w bazie, wygasanie
+  liczzone przez `NOW()` serwera bazy) i maile opcjonalne przez SMTP Proton
+  Mail bez dodatkowych zależności.
 
 ## Wymagania
 
@@ -755,8 +866,8 @@ uruchomieniem zestaw usuwa i ponownie tworzy tabele w tej bazie. Nie wskazuj
 w `DB_NAME` bazy deweloperskiej (np. `wefixit`) ani bazy z danymi do zachowania.
 
 Zestaw obejmuje testy Etapów 1–4 i uruchamia się przez `php tests/run.php`.
-Repozytorium zawiera 253 przypadki testowe w plikach `tests/cases_*.php`, od
-`cases_registration.php` do `cases_stage4_regression.php`; pełna lista znajduje
+Repozytorium zawiera 314 przypadków testowych w plikach `tests/cases_*.php`, od
+`cases_registration.php` do `cases_password_reset.php`; pełna lista znajduje
 się w tabeli poniżej. Aktualny wynik — liczbę testów poprawnych i niepoprawnych
 oraz kontrolę logu serwera — wypisuje samo uruchomienie. Polecenie znajduje się
 w sekcji [Uruchomienie testów](#uruchomienie-testów).
@@ -788,6 +899,7 @@ w sekcji [Uruchomienie testów](#uruchomienie-testów).
 | [`tests/cases_employee_panel.php`](tests/cases_employee_panel.php) | Panel pracownika `/pracownik` i `PATCH /api/employee-reservations`: izolacja wizyt, maszyna stanów i rozłączność sekcji. |
 | [`tests/cases_stage4_regression.php`](tests/cases_stage4_regression.php) | Regresja Etapu 4: wpisy `log_zdarzen`, `reservation_history_batch()` bez N+1 oraz historia `<details>` w panelach. |
 | [`tests/cases_rate_limit.php`](tests/cases_rate_limit.php) | Limit nieudanych prób logowania: blokada e-maila i IP, `Retry-After`, czyszczenie po sukcesie i stare wpisy. |
+| [`tests/cases_password_reset.php`](tests/cases_password_reset.php) | Reset hasła: kontrakt endpointów, nieujawnianie istnienia konta, tokeny wygasłe, zużyte i kont nieaktywnych, throttle, sukces z logowaniem nowym hasłem oraz widoki, funkcje i wyzwalacze SQL. |
 
 ### Wymagania testów
 
