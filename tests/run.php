@@ -45,6 +45,7 @@ require_once __DIR__ . '/cases_employee_panel.php';
 require_once __DIR__ . '/cases_stage4_regression.php';
 require_once __DIR__ . '/cases_availability_schedule.php';
 require_once __DIR__ . '/cases_rate_limit.php';
+require_once __DIR__ . '/cases_password_reset.php';
 
 // Najpierw przygotowujemy bazę, żeby pierwsze żądanie nie logowało błędu połączenia.
 reset_database('database/database.sql');
