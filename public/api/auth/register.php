@@ -11,6 +11,7 @@ require_once __DIR__ . '/../../../app/json.php';
 require_once __DIR__ . '/../../../app/csrf.php';
 require_once __DIR__ . '/../../../app/session.php';
 require_once __DIR__ . '/../../../app/users.php';
+require_once __DIR__ . '/../../../app/powiadomienia.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST');
@@ -55,14 +56,10 @@ $passwordPowtorzenie = user_field($dataArray, 'password_powtorzenie', false);
 
 $errors = user_profile_errors($dataArray);
 
-// Hasła obsługiwane są przez bcrypt, który ignoruje wszystko po 72 bajtach.
-if ($password === '' || strlen($password) < 8) {
-    $errors['password'] = 'Hasło musi mieć co najmniej 8 znaków.';
-} elseif (strlen($password) > 72) {
-    $errors['password'] = 'Hasło może mieć maksymalnie 72 znaki.';
-} elseif ($passwordPowtorzenie !== $password) {
-    $errors['password_powtorzenie'] = 'Powtórzone hasło różni się od hasła.';
-}
+// Hasła walidujemy wspólną funkcją, bo rejestracja i reset hasła mają
+// identyczne reguły (bcrypt i limit 72 bajtów).
+$passwordErrors = user_password_errors($password, $passwordPowtorzenie);
+$errors = array_merge($errors, $passwordErrors);
 
 if ($errors !== []) {
     json_response(422, ['error' => 'Nieprawidłowe dane rejestracji.', 'errors' => $errors]);
@@ -117,6 +114,12 @@ try {
 
     $_SESSION['user_id'] = $userId;
     csrf_rotate_token();
+
+    // Potwierdzenie rejestracji mailem jest opcjonalne: porażka wysyłki nie
+    // może psuć utworzenia konta, a przy wyłączonych mailach nic nie robimy.
+    if (mail_enabled() && !powiadomienie_rejestracji($imie, $email)) {
+        error_log('Nie udało się wysłać potwierdzenia rejestracji mailem.');
+    }
 
     json_response(201, ['success' => true, 'user_id' => $userId]);
 

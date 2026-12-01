@@ -12,6 +12,7 @@ require_once __DIR__ . '/../../app/json.php';
 require_once __DIR__ . '/../../app/auth.php';
 require_once __DIR__ . '/../../app/rezerwacje_klienta.php';
 require_once __DIR__ . '/../../app/log.php';
+require_once __DIR__ . '/../../app/powiadomienia.php';
 
 json_require_method(['POST']);
 json_require_content_type();
@@ -71,6 +72,12 @@ log_event(
         'status' => (string) ($reservation['status_rezerwacji'] ?? 'oczekujaca'),
     ]
 );
+
+// Potwierdzenie rezerwacji mailem jest opcjonalne: porażka wysyłki nie może
+// psuć utworzonej rezerwacji, a przy wyłączonych mailach nic nie robimy.
+if (mail_enabled() && !powiadomienie_rezerwacji($reservation)) {
+    error_log('Nie udało się wysłać potwierdzenia rezerwacji mailem.');
+}
 
 json_response(201, [
     'success' => true,
