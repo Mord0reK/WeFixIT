@@ -169,18 +169,64 @@ function haslo_reset_create(int $userId): array
     }
 }
 
-// Link do strony resetu budujemy ponad katalogiem /api/auth, bo endpoint
-// działa w SCRIPT_NAME .../api/auth/forgot-password.php, a formularz
-// resetu leży w katalogu głównym aplikacji (auth_app_base_path()).
+// Bazowy adres aplikacji do linków wysyłanych mailem. Hosta z nagłówka
+// żądania nie bierzemy: zatruty Host skierowałby link z tokenem na serwer
+// atakującego (host header poisoning → przejęcie konta po kliknięciu).
+// Ścieżkę podkatalogu dokleja auth_app_base_path(), więc APP_URL to sam
+// origin (schemat + host + port), np. http://localhost:8080.
+function haslo_reset_app_origin(): ?string
+{
+    $raw = rtrim(trim(env_value('APP_URL', '')), '/');
+
+    if ($raw === '') {
+        return null;
+    }
+
+    $parts = parse_url($raw);
+
+    if (!is_array($parts)) {
+        return null;
+    }
+
+    $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+    $host = strtolower((string) ($parts['host'] ?? ''));
+    $port = $parts['port'] ?? null;
+
+    if (!in_array($scheme, ['http', 'https'], true) || $host === '') {
+        return null;
+    }
+
+    // Origin to sam schemat, host i port — bez danych logowania, ścieżki,
+    // zapytania ani fragmentu. Niepełną wartość odrzucamy zamiast zgadywać.
+    if (
+        isset($parts['user']) || isset($parts['pass'])
+        || isset($parts['path']) || isset($parts['query']) || isset($parts['fragment'])
+    ) {
+        return null;
+    }
+
+    if ($port !== null && ((int) $port <= 0 || (int) $port > 65535)) {
+        return null;
+    }
+
+    $origin = $scheme . '://' . $host;
+
+    if ($port !== null) {
+        $origin .= ':' . (int) $port;
+    }
+
+    return $origin;
+}
+
+// Link do strony resetu: origin z zaufanej konfiguracji APP_URL plus ścieżka
+// aplikacji. Bez APP_URL link jest względny i reset mailem nie zadziała,
+// dlatego brak wartości wymusza jej ustawienie (zobacz .env.example).
 function haslo_reset_link(string $token): string
 {
-    $isHttps = isset($_SERVER['HTTPS'])
-        && strtolower((string) $_SERVER['HTTPS']) !== 'off'
-        && $_SERVER['HTTPS'] !== '';
-    $host = is_string($_SERVER['HTTP_HOST'] ?? null) ? $_SERVER['HTTP_HOST'] : 'localhost';
+    $path = auth_app_base_path() . '/reset-hasla?token=' . $token;
+    $origin = haslo_reset_app_origin();
 
-    return ($isHttps ? 'https' : 'http') . '://' . $host
-        . auth_app_base_path() . '/reset-hasla?token=' . $token;
+    return $origin === null ? $path : $origin . $path;
 }
 
 /*

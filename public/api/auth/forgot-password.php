@@ -88,6 +88,14 @@ try {
     // Sam token nie wraca w odpowiedzi — istnieje wyłącznie w mailu.
     json_respond_and_continue(200, ['success' => true, 'message' => $odpowiedz]);
 
+    // Blokada pliku sesji trzymana do końca skryptu serializowałaby
+    // równoległe żądania z tym samym cookie: drugie czekałoby w starcie
+    // sesji na koniec wysyłki SMTP i jego czas odpowiedziałby, czy konto
+    // istnieje. Zamykamy sesję przed wysyłką; dalej sesji nie zapisujemy.
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
+
     if (is_array($mail)) {
         if (!mail_enabled()) {
             // Tokenu celowo nie zapisujemy: baza trzyma wyłącznie jego SHA-256.
