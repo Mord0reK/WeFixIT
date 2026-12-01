@@ -19,6 +19,34 @@ function json_response(int $status, array $body): void
     exit;
 }
 
+/*
+    Wysyła odpowiedź JSON i zwraca sterowanie do dalszych prac serwera
+    (np. wysyłki maila), żeby ich czas nie wpływał na czas odpowiedzi.
+    Content-Length zamyka transfer z punktu widzenia klienta, więc testy
+    i przeglądarki odbierają odpowiedź od razu; ignore_user_abort chroni
+    dokończenie po rozłączeniu. Bez FPM (php -S, mod_php) flush wysyła
+    bufor, a w najgorszym razie zachowanie wraca do zwykłej odpowiedzi.
+*/
+function json_respond_and_continue(int $status, array $body): void
+{
+    ignore_user_abort(true);
+
+    $payload = (string) json_encode($body, JSON_UNESCAPED_UNICODE);
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    header('Content-Length: ' . strlen($payload));
+
+    echo $payload;
+
+    if (function_exists('fastcgi_finish_request')) {
+        fastcgi_finish_request();
+        return;
+    }
+
+    flush();
+}
+
 // Poza listą metod odpowiadamy 405 i nagłówkiem Allow zgodnym z obsługą endpointu.
 function json_require_method(array $methods): void
 {

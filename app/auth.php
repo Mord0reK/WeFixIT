@@ -110,6 +110,27 @@ function auth_base_path(): string
     return rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
 }
 
+// Katalog główny aplikacji, czyli ścieżka bazowa bez sufiksu /api[/auth].
+// Endpointy spod /api/* budują nim linki do stron (np. reset hasła w mailu):
+// dla SCRIPT_NAME /wefixit/api/auth/forgot-password.php baza to
+// /wefixit/api/auth, a strona resetu leży w /wefixit.
+function auth_app_base_path(): string
+{
+    $base = auth_base_path();
+
+    foreach (['/api/auth', '/api'] as $suffix) {
+        if ($base === $suffix) {
+            return '';
+        }
+
+        if (str_ends_with($base, $suffix)) {
+            return substr($base, 0, -strlen($suffix));
+        }
+    }
+
+    return $base;
+}
+
 function auth_role_home_path(string $role): string
 {
     return match ($role) {

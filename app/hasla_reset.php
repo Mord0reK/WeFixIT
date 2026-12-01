@@ -13,6 +13,7 @@ declare(strict_types=1);
 */
 
 require_once __DIR__ . '/../public/config.php';
+require_once __DIR__ . '/auth.php';
 
 // Nowy token można poprosić najwcześniej po takim czasie od poprzedniego,
 // żeby strona nie stała się bramą do zasypywania skrzynki mailami.
@@ -90,6 +91,12 @@ function haslo_reset_user_by_email(string $email): ?array
     najwyżej jeden aktywny link. Jeżeli poprzednie żądanie było w ciągu dwóch
     minut, funkcja zwraca 'sthrottled' i nic nie zapisuje — limitem maili
     zarządza endpoint, nie baza.
+
+    Całość działa w jednej transakcji pod blokadą wiersza konta (FOR UPDATE):
+    kontrola limitu, kasowanie starych tokenów i zapis nowego widzą jeden
+    spójny stan. Bez tego dwa równoległe żądania przeszłyby kontrolę limitu
+    naraz i każde zapisałoby własny token, a nieudany INSERT po DELETE
+    gubiłby poprzedni ważny token.
 */
 function haslo_reset_create(int $userId): array
 {
@@ -100,6 +107,16 @@ function haslo_reset_create(int $userId): array
     }
 
     try {
+        $pdo->beginTransaction();
+
+        $statement = $pdo->prepare('SELECT id FROM uzytkownicy WHERE id = :id FOR UPDATE');
+        $statement->execute(['id' => $userId]);
+
+        if ($statement->fetch(PDO::FETCH_ASSOC) === false) {
+            $pdo->rollBack();
+            return ['status' => 'error'];
+        }
+
         $statement = $pdo->prepare(
             'SELECT id
              FROM tokeny_resetu_hasla
@@ -114,6 +131,7 @@ function haslo_reset_create(int $userId): array
         ]);
 
         if (is_array($statement->fetch(PDO::FETCH_ASSOC))) {
+            $pdo->rollBack();
             return ['status' => 'throttled'];
         }
 
@@ -138,11 +156,31 @@ function haslo_reset_create(int $userId): array
             'minuty' => HASLO_RESET_TTL_MINUT,
         ]);
 
+        $pdo->commit();
+
         return ['status' => 'ok', 'token' => $token];
     } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+
         error_log('Nie udało się zapisać tokenu resetu hasła: ' . $e->getMessage());
         return ['status' => 'error'];
     }
+}
+
+// Link do strony resetu budujemy ponad katalogiem /api/auth, bo endpoint
+// działa w SCRIPT_NAME .../api/auth/forgot-password.php, a formularz
+// resetu leży w katalogu głównym aplikacji (auth_app_base_path()).
+function haslo_reset_link(string $token): string
+{
+    $isHttps = isset($_SERVER['HTTPS'])
+        && strtolower((string) $_SERVER['HTTPS']) !== 'off'
+        && $_SERVER['HTTPS'] !== '';
+    $host = is_string($_SERVER['HTTP_HOST'] ?? null) ? $_SERVER['HTTP_HOST'] : 'localhost';
+
+    return ($isHttps ? 'https' : 'http') . '://' . $host
+        . auth_app_base_path() . '/reset-hasla?token=' . $token;
 }
 
 /*

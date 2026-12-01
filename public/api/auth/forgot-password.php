@@ -69,39 +69,46 @@ try {
     }
 
     $user = haslo_reset_user_by_email($email);
+    $mail = null;
 
     if (is_array($user) && (int) $user['aktywny'] === 1) {
         $created = haslo_reset_create((int) $user['id']);
 
         if ($created['status'] === 'ok') {
-            // Link budujemy ze schematu i hosta bieżącego żądania plus ścieżki
-            // bazowej aplikacji, żeby działał również w podkatalogu XAMPP.
-            $isHttps = isset($_SERVER['HTTPS'])
-                && strtolower((string) $_SERVER['HTTPS']) !== 'off'
-                && $_SERVER['HTTPS'] !== '';
-            $host = is_string($_SERVER['HTTP_HOST'] ?? null) ? $_SERVER['HTTP_HOST'] : 'localhost';
-            $link = ($isHttps ? 'https' : 'http') . '://' . $host
-                . auth_base_path() . '/reset-hasla?token=' . (string) $created['token'];
-
-            $mailWyslany = powiadomienie_resetu_hasla((string) $user['imie'], $email, $link);
-
-            // Zdarzenie ostrzegawcze zapisujemy tylko przy włączonej wysyłce;
-            // wyłączone maile to stan świadomy, nie awaria.
-            if (mail_enabled() && !$mailWyslany) {
-                log_event(
-                    null,
-                    'reset_mail_nieudany',
-                    'Nie udało się wysłać maila resetującego hasło.',
-                    'warning',
-                    'uzytkownik',
-                    (int) $user['id'],
-                    ['faza' => 'smtp']
-                );
-            }
+            $mail = [
+                'uzytkownik_id' => (int) $user['id'],
+                'imie' => (string) $user['imie'],
+                'link' => haslo_reset_link((string) $created['token']),
+            ];
         }
     }
 
-    json_response(200, ['success' => true, 'message' => $odpowiedz]);
+    // Odpowiedź wysyłamy przed ewentualną wysyłką maila, żeby przy
+    // MAIL_ENABLED=true czas odpowiedzi nie zdradzał istnienia konta.
+    // Sam token nie wraca w odpowiedzi — istnieje wyłącznie w mailu.
+    json_respond_and_continue(200, ['success' => true, 'message' => $odpowiedz]);
+
+    if (is_array($mail)) {
+        if (!mail_enabled()) {
+            // Tokenu celowo nie zapisujemy: baza trzyma wyłącznie jego SHA-256.
+            error_log(
+                'Reset hasła: pominięto wysyłkę maila, bo MAIL_ENABLED=false. '
+                . 'Ustaw MAIL_ENABLED=true, żeby linki resetujące docierały do użytkowników.'
+            );
+        } elseif (!powiadomienie_resetu_hasla($mail['imie'], $email, $mail['link'])) {
+            log_event(
+                null,
+                'reset_mail_nieudany',
+                'Nie udało się wysłać maila resetującego hasło.',
+                'warning',
+                'uzytkownik',
+                (int) $mail['uzytkownik_id'],
+                ['faza' => 'smtp']
+            );
+        }
+    }
+
+    exit;
 } catch (Throwable $e) {
     error_log('Forgot password endpoint: ' . $e->getMessage());
     json_response(500, ['error' => 'Nie udało się wysłać linku. Wystąpił problem z serwerem.']);
