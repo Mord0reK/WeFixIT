@@ -127,6 +127,9 @@ function smtp_send(
     // trzymać żądania rejestracji, rezerwacji ani resetu przez minuty.
     $deadline = microtime(true) + MAIL_TOTAL_TIMEOUT;
 
+    // Nawiasy w konfiguracji nie należą do nazwy hosta (służą tylko
+    // notacji URI), więc zdejmujemy je raz, na wejściu.
+    $host = trim($host, '[]');
     $socket = smtp_open_socket($host, $port, $encryption);
 
     if ($socket === null) {
@@ -162,9 +165,12 @@ function smtp_open_socket(string $host, int $port, string $encryption)
         ],
     ]);
 
+    // Adres IPv6 wymaga nawiasów w URI (tcp://[::1]:1025); surowy host
+    // zostaje do sprawdzania pętli zwrotnej i konfiguracji TLS.
+    $uriHost = strpos($host, ':') !== false ? '[' . $host . ']' : $host;
     $scheme = $encryption === 'ssl' ? 'tls' : 'tcp';
     $socket = @stream_socket_client(
-        $scheme . '://' . $host . ':' . $port,
+        $scheme . '://' . $uriHost . ':' . $port,
         $errorNumber,
         $errorMessage,
         MAIL_CONNECT_TIMEOUT,
@@ -286,15 +292,26 @@ function smtp_command($socket, string $command, int $expectedCode, string $stage
 
 function smtp_expect($socket, int $expectedCode, string $stage, float $deadline): bool
 {
-    if (microtime(true) > $deadline) {
-        error_log('Mail: przekroczono łączny czas wysyłki w fazie ' . $stage . '.');
-        return false;
-    }
-
     // Odpowiedzi wieloliniowe (np. EHLO) mają w czwartej pozycji myślnik,
     // dopóki nie nadejdzie wiersz kończący — czytamy do niego, żeby kolejne
-    // komendy nie odczytały pozostałości jako własnych odpowiedzi.
+    // komendy nie odczytały pozostałości jako własnych odpowiedzi. Limit
+    // sprawdzamy przed każdym odczytem, bo serwer sączący wiersze co kilka
+    // sekund trzymałby pętlę w nieskończoność mimo limitu łącznego.
     do {
+        $remaining = $deadline - microtime(true);
+
+        if ($remaining <= 0) {
+            error_log('Mail: przekroczono łączny czas wysyłki w fazie ' . $stage . '.');
+            return false;
+        }
+
+        // Timeout odczytu nie może przekroczyć pozostałego czasu, inaczej
+        // pojedynczy fgets przeczekałby deadline (limit strumienia liczy
+        // się od nowa przy każdym odczycie).
+        $seconds = (int) $remaining;
+        $microseconds = (int) (($remaining - $seconds) * 1000000);
+        stream_set_timeout($socket, $seconds, $microseconds);
+
         $response = @fgets($socket, 1024);
 
         if ($response === false) {
