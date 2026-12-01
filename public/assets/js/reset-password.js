@@ -20,7 +20,7 @@
 
     function clearFieldErrors(prefix, fields) {
         fields.forEach(function (field) {
-            const element = document.getElementById(prefix + '-' + field);
+            const element = document.getElementById(prefix + '-error-' + field);
 
             if (!element) return;
 

@@ -81,16 +81,18 @@ function user_profile_errors(array $data): array
     return $errors;
 }
 
-// Walidacja hasła ma identyczne reguły dla rejestracji i resetu hasła:
-// 8–72 znaki (bcrypt ignoruje wszystko po 72 bajtach) i zgodne powtórzenie.
+// Walidacja hasła ma identyczne reguły dla rejestracji i resetu hasła.
+// bcrypt ignoruje wszystko po 72 bajtach, dlatego minimum mierzymy w znakach
+// (polskie litery to 2 bajty w UTF-8), a limit górny w bajtach.
 function user_password_errors(string $password, string $powtorzenie): array
 {
     $errors = [];
+    $length = mb_strlen($password, 'UTF-8');
 
-    if ($password === '' || strlen($password) < 8) {
+    if ($password === '' || $length < 8) {
         $errors['password'] = 'Hasło musi mieć co najmniej 8 znaków.';
     } elseif (strlen($password) > 72) {
-        $errors['password'] = 'Hasło może mieć maksymalnie 72 znaki.';
+        $errors['password'] = 'Hasło może mieć maksymalnie 72 bajty.';
     } elseif ($powtorzenie !== $password) {
         $errors['password_powtorzenie'] = 'Powtórzone hasło różni się od hasła.';
     }
