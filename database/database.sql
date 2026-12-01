@@ -3,6 +3,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS log_zdarzen;
 DROP TABLE IF EXISTS proby_logowania;
+DROP TABLE IF EXISTS tokeny_resetu_hasla;
 DROP TABLE IF EXISTS nieobecnosci;
 DROP TABLE IF EXISTS rezerwacje;
 DROP TABLE IF EXISTS godziny_pracy;
@@ -380,6 +381,47 @@ CREATE TABLE proby_logowania (
 
     INDEX idx_proby_logowania_email_czas (email_hash, utworzono),
     INDEX idx_proby_logowania_ip_czas (ip_hash, utworzono)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------------
+-- Reset hasła: tokeny jednorazowe.
+--
+-- Token zapisujemy wyłącznie jako SHA-256, nigdy w postaci jawnej — zgubiona
+-- baza nie pozwala wtedy złożyć linku resetującego (ten sam wzorzec co hashe
+-- w tabeli proby_logowania). Jeden token działa jednokrotnie i wygasa po
+-- godzinie od utworzenia.
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE tokeny_resetu_hasla (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    uzytkownik_id INT UNSIGNED NOT NULL,
+    token_hash CHAR(64) NOT NULL,
+    wygasa DATETIME NOT NULL,
+    uzyty BOOLEAN NOT NULL DEFAULT FALSE,
+    utworzono DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    zaktualizowano DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (id),
+
+    CONSTRAINT uq_tokeny_resetu_token
+        UNIQUE (token_hash),
+
+    CONSTRAINT chk_tokeny_resetu_wygasa
+        CHECK (wygasa > utworzono),
+
+    -- Token jest bezużyteczny bez konta, dlatego usunięcie konta usuwa tokeny.
+    CONSTRAINT fk_tokeny_resetu_uzytkownik
+        FOREIGN KEY (uzytkownik_id)
+        REFERENCES uzytkownicy (id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    INDEX idx_tokeny_resetu_uzytkownik (
+        uzytkownik_id,
+        uzyty,
+        wygasa
+    )
 ) ENGINE = InnoDB;
 
 INSERT INTO uzytkownicy (id, imie, nazwisko, email, telefon, haslo_hash, rola, aktywny) VALUES

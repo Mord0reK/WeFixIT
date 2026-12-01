@@ -57,6 +57,10 @@ layout_head('Logowanie — WeFixIT');
             </button>
         </form>
 
+        <p class="mt-2 text-center text-sm">
+            <a href="reset-hasla" class="text-zinc-500 underline-offset-4 hover:text-zinc-900 hover:underline dark:text-zinc-400 dark:hover:text-zinc-200">Nie pamiętasz hasła?</a>
+        </p>
+
         <p class="mt-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
             Nie masz konta?
             <a href="register" class="font-medium text-zinc-900 underline-offset-4 hover:underline dark:text-zinc-100">Załóż konto</a>
