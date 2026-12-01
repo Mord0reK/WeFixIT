@@ -90,26 +90,20 @@ function oferta_kategorie(): ?array
 
 function oferta_service_select_sql(): string
 {
+    // Dane oferty czytamy z widoku widok_oferta zdefiniowanego w bazie.
+    // Widok już filtruje aktywne usługi i aktywne kategorie, więc warunki
+    // w zapytaniach dotyczą wyłącznie filtrów wybranych przez użytkownika.
     return 'SELECT
-                u.id,
-                u.nazwa,
-                u.opis,
-                u.kategoria_id,
-                k.nazwa AS kategoria_nazwa,
-                u.cena,
-                u.czas_trwania_minuty,
-                (
-                    SELECT COUNT(*)
-                    FROM uslugi_pracownikow up
-                    JOIN pracownicy p ON p.id = up.pracownik_id
-                    JOIN uzytkownicy u2 ON u2.id = p.uzytkownik_id
-                    WHERE up.usluga_id = u.id
-                      AND up.aktywne = TRUE
-                      AND p.aktywny = TRUE
-                      AND u2.aktywny = TRUE
-                ) AS pracownicy_active
-             FROM uslugi u
-             JOIN kategorie_uslug k ON k.id = u.kategoria_id';
+                id,
+                nazwa,
+                opis,
+                kategoria_id,
+                kategoria_nazwa,
+                cena,
+                czas_trwania_minuty,
+                czas_trwania_tekst,
+                pracownicy_active
+             FROM widok_oferta';
 }
 
 function oferta_service_row(array $row): array
@@ -135,28 +129,25 @@ function oferta_uslugi(int $categoryId = 0, string $search = ''): ?array
     }
 
     $search = pagination_search_value($search);
-    $conditions = [
-        'u.aktywna = TRUE',
-        'k.aktywna = TRUE',
-    ];
+    $conditions = [];
     $params = [];
 
     if ($categoryId > 0) {
-        $conditions[] = 'u.kategoria_id = :kategoria_id';
+        $conditions[] = 'kategoria_id = :kategoria_id';
         $params['kategoria_id'] = $categoryId;
     }
 
     // Fraza dopasowujemy po nazwie, jak w tabeli usług panelu.
     if ($search !== '') {
-        $conditions[] = 'u.nazwa LIKE CONCAT(\'%\', :szukaj, \'%\')';
+        $conditions[] = 'nazwa LIKE CONCAT(\'%\', :szukaj, \'%\')';
         $params['szukaj'] = pagination_like_pattern($search);
     }
 
     try {
         $statement = $pdo->prepare(
             oferta_service_select_sql()
-            . ' WHERE ' . implode(' AND ', $conditions)
-            . ' ORDER BY u.nazwa ASC, u.id ASC'
+            . ($conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions))
+            . ' ORDER BY nazwa ASC, id ASC'
         );
         $statement->execute($params);
         $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
@@ -185,9 +176,7 @@ function oferta_usluga_find(int $id): ?array
     try {
         $statement = $pdo->prepare(
             oferta_service_select_sql()
-            . ' WHERE u.id = :id
-                  AND u.aktywna = TRUE
-                  AND k.aktywna = TRUE
+            . ' WHERE id = :id
                 LIMIT 1'
         );
         $statement->execute(['id' => $id]);
