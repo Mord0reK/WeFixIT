@@ -76,6 +76,17 @@ $dbname = isset($env['DB_NAME']) ? $env['DB_NAME'] : 'wefixit';
 $user = isset($env['DB_USER']) ? $env['DB_USER'] : 'root';
 $pass = isset($env['DB_PASSWORD']) ? $env['DB_PASSWORD'] : '';
 
+// Udostępniamy wartości środowiskowe modułom (np. konfiguracji SMTP w
+// app/mail.php) bez definiowania osobnej zmiennej dla każdej z nich.
+$GLOBALS['env'] = $env;
+
+function env_value(string $name, string $default = ''): string
+{
+    $value = $GLOBALS['env'][$name] ?? null;
+
+    return is_string($value) && $value !== '' ? $value : $default;
+}
+
 $bazaErr = false;
 
 try {
