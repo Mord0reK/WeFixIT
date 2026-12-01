@@ -425,8 +425,15 @@ wysyłany po zamknięciu odpowiedzi, żeby czas odpowiedzi nie zdradzał
 istnienia konta. Szablony maili (powitanie po rejestracji,
 potwierdzenie rezerwacji, link resetu hasła) definiuje `app/powiadomienia.php`.
 
-Konfiguracja znajduje się w `.env` i obsługuje dwa warianty Proton Mail:
+Konfiguracja znajduje się w `.env` i obsługuje dwa warianty Proton Mail
+(plus bazowy adres aplikacji dla linków w mailach):
 
+- **`APP_URL`** — publiczny origin aplikacji (schemat + host + port, bez
+  ścieżki i końcowego slasha), np. `http://localhost:8080` w Dockerze albo
+  `http://localhost` w XAMPP; podkatalog dokleja aplikacja. Link resetu
+  hasła powstaje z tej zaufanej wartości, nigdy z nagłówka `Host` żądania
+  (zatruty `Host` skierowałby token na serwer atakującego). Bez `APP_URL`
+  link jest względny i reset mailem nie zadziała.
 - **Proton Mail Bridge** (konta płatne): aplikacja mostka słucha lokalnie,
   więc `MAIL_HOST=127.0.0.1`, `MAIL_PORT=1025`,
   `MAIL_ENCRYPTION=starttls`, a `MAIL_USERNAME` i `MAIL_PASSWORD` to login
