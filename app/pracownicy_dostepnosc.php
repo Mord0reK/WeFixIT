@@ -278,7 +278,11 @@ function pracownik_schedule_create(int $employeeId, array $data): array
         }
 
         // UNIQUE uq_godziny_pracy_przedzial obejmuje dokładnie ten sam przedział.
-        if ($e->getCode() === '23000') {
+        // Wyzwalacz trg_godziny_pracy_przed_wstawieniem odpala się przed kontrolą
+        // UNIQUE, więc dokładny duplikat zgłasza jako pierwszy kodem 45000.
+        // Wstępne zapytanie odrzuciło już każde inne nakładanie pod blokadą
+        // profilu, dlatego 45000 przy INSERT oznacza właśnie duplikat.
+        if ($e->getCode() === '23000' || $e->getCode() === '45000') {
             return [
                 'status' => 'invalid',
                 'errors' => ['czas_rozpoczecia' => PRACOWNIK_GRAFIK_DUPLICATE_ERROR],
@@ -386,6 +390,16 @@ function pracownik_schedule_set_active(int $employeeId, int $id, bool $active): 
     } catch (PDOException $e) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
+        }
+
+        // Wstępna kontrola odrzuciła kolizję przed UPDATE, więc wyzwalacz
+        // trg_godziny_pracy_przed_zmiana może odpalić się wyłącznie w wyścigu.
+        // Mapujemy go na ten sam błąd co kontrolę w PHP, zamiast na 500.
+        if ($e->getCode() === '45000') {
+            return [
+                'status' => 'invalid',
+                'errors' => ['aktywne' => PRACOWNIK_GRAFIK_OVERLAP_ERROR],
+            ];
         }
 
         error_log('Nie udało się zmienić aktywności wpisu grafiku: ' . $e->getMessage());
@@ -752,6 +766,16 @@ function pracownik_absence_create(int $employeeId, array $data): array
             $pdo->rollBack();
         }
 
+        // Wyzwalacz trg_nieobecnosci_przed_wstawieniem zgłasza nakładanie
+        // kodem 45000, gdy wniosek konkurencyjny powstanie po wstępnej
+        // kontroli. Mapujemy go na ten sam błąd co kontrolę w PHP.
+        if ($e instanceof PDOException && $e->getCode() === '45000') {
+            return [
+                'status' => 'overlap',
+                'errors' => ['data_od' => PRACOWNIK_NIEOBECNOSC_OVERLAP_ERROR],
+            ];
+        }
+
         error_log('Nie udało się utworzyć nieobecności: ' . $e->getMessage());
         return ['status' => 'error'];
     }
@@ -840,6 +864,16 @@ function pracownik_absence_set_status(int $id, string $targetStatus, int $actorI
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
+        }
+
+        // Zatwierdzenie zmienia status na aktywny, więc wyzwalacz
+        // trg_nieobecnosci_przed_zmiana może odpalić się przy równoległym
+        // wniosku powstałym po odczycie. Mapujemy go na błąd nakładania.
+        if ($e instanceof PDOException && $e->getCode() === '45000') {
+            return [
+                'status' => 'overlap',
+                'errors' => ['data_od' => PRACOWNIK_NIEOBECNOSC_OVERLAP_ERROR],
+            ];
         }
 
         error_log('Nie udało się zmienić statusu nieobecności: ' . $e->getMessage());
