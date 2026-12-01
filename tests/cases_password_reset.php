@@ -58,14 +58,16 @@ function haslo_reset_session(): array
 }
 
 test('254. nieprawidłowa metoda na forgot-password daje 405 z Allow', function (): void {
-    $response = http_request([], 'GET', '/api/auth/forgot-password.php');
+    $cookies = [];
+    $response = http_request($cookies, 'GET', '/api/auth/forgot-password.php');
 
     assert_status(405, $response, 'GET na forgot-password powinien dać 405');
     assert_same('POST', header_value($response, 'allow'), 'Nagłówek Allow powinien wskazywać POST');
 });
 
 test('255. nieprawidłowa metoda na reset-password daje 405 z Allow', function (): void {
-    $response = http_request([], 'GET', '/api/auth/reset-password.php');
+    $cookies = [];
+    $response = http_request($cookies, 'GET', '/api/auth/reset-password.php');
 
     assert_status(405, $response, 'GET na reset-password powinien dać 405');
     assert_same('POST', header_value($response, 'allow'), 'Nagłówek Allow powinien wskazywać POST');
@@ -194,7 +196,7 @@ test('263. nieaktywne konto nie dostaje tokenu', function (): void {
 
 test('264. nowa prośba zastępuje nieużyty, wygasły token', function (): void {
     haslo_reset_clean();
-    haslo_reset_insert_token(4, 'wygasly-token-testowy', 'DATE_SUB(NOW(), INTERVAL 1 HOUR)');
+    haslo_reset_insert_token(4, str_repeat('d', 64), 'DATE_SUB(NOW(), INTERVAL 1 HOUR)');
 
     $session = haslo_reset_session();
     $response = post_json($session['cookies'], '/api/auth/forgot-password.php', [
@@ -235,20 +237,32 @@ test('266. token w złym formacie daje 422', function (): void {
     assert_array_key($body['errors'] ?? [], 'token', 'Odpowiedź powinna zawierać errors.token');
 });
 
-test('267. za krótkie hasło i niezgodne powtórzenie dają 422', function (): void {
+test('267. za krótkie hasło daje 422 z błędem password', function (): void {
     $session = haslo_reset_session();
 
     $response = post_json($session['cookies'], '/api/auth/reset-password.php', [
         'token' => str_repeat('b', 64),
         'password' => 'krotkie',
-        'password_powtorzenie' => 'inne-krotkie',
+        'password_powtorzenie' => 'krotkie',
     ], $session['csrf']);
 
-    assert_status(422, $response, 'Błędne hasła powinny dać 422');
+    assert_status(422, $response, 'Za krótkie hasło powinno dać 422');
     $body = json_body($response);
-    $errors = $body['errors'] ?? [];
-    assert_array_key($errors, 'password', 'Odpowiedź powinna zawierać errors.password');
-    assert_array_key($errors, 'password_powtorzenie', 'Odpowiedź powinna zawierać errors.powtorzenie');
+    assert_array_key($body['errors'] ?? [], 'password', 'Odpowiedź powinna zawierać errors.password');
+});
+
+test('267a. niezgodne powtórzenie hasła daje 422 z błędem password_powtorzenie', function (): void {
+    $session = haslo_reset_session();
+
+    $response = post_json($session['cookies'], '/api/auth/reset-password.php', [
+        'token' => str_repeat('b', 64),
+        'password' => 'nowe-haslo-123',
+        'password_powtorzenie' => 'inne-haslo-123',
+    ], $session['csrf']);
+
+    assert_status(422, $response, 'Niezgodne powtórzenie powinno dać 422');
+    $body = json_body($response);
+    assert_array_key($body['errors'] ?? [], 'password_powtorzenie', 'Odpowiedź powinna zawierać errors.password_powtorzenie');
 });
 
 test('268. nieznany token daje 409', function (): void {
@@ -266,11 +280,11 @@ test('268. nieznany token daje 409', function (): void {
 
 test('269. wygasły token daje 409', function (): void {
     haslo_reset_clean();
-    haslo_reset_insert_token(4, 'token-wygasly-testowy', 'DATE_SUB(NOW(), INTERVAL 1 HOUR)');
+    haslo_reset_insert_token(4, str_repeat('e', 64), 'DATE_SUB(NOW(), INTERVAL 1 HOUR)');
 
     $session = haslo_reset_session();
     $response = post_json($session['cookies'], '/api/auth/reset-password.php', [
-        'token' => 'token-wygasly-testowy',
+        'token' => str_repeat('e', 64),
         'password' => 'nowe-haslo-123',
         'password_powtorzenie' => 'nowe-haslo-123',
     ], $session['csrf']);
@@ -280,11 +294,11 @@ test('269. wygasły token daje 409', function (): void {
 
 test('270. zużyty token daje 409', function (): void {
     haslo_reset_clean();
-    haslo_reset_insert_token(4, 'token-zuzyty-testowy', 'DATE_ADD(NOW(), INTERVAL 1 HOUR)', true);
+    haslo_reset_insert_token(4, str_repeat('f', 64), 'DATE_ADD(NOW(), INTERVAL 1 HOUR)', true);
 
     $session = haslo_reset_session();
     $response = post_json($session['cookies'], '/api/auth/reset-password.php', [
-        'token' => 'token-zuzyty-testowy',
+        'token' => str_repeat('f', 64),
         'password' => 'nowe-haslo-123',
         'password_powtorzenie' => 'nowe-haslo-123',
     ], $session['csrf']);
@@ -300,11 +314,11 @@ test('271. token konta nieaktywnego daje 409', function (): void {
          FROM uzytkownicy WHERE email = 'jan.kowalski@example.com'"
     );
     $inactiveId = (int) test_db()->lastInsertId();
-    haslo_reset_insert_token($inactiveId, 'token-zablokowany-testowy', 'DATE_ADD(NOW(), INTERVAL 1 HOUR)');
+    haslo_reset_insert_token($inactiveId, str_repeat('0', 64), 'DATE_ADD(NOW(), INTERVAL 1 HOUR)');
 
     $session = haslo_reset_session();
     $response = post_json($session['cookies'], '/api/auth/reset-password.php', [
-        'token' => 'token-zablokowany-testowy',
+        'token' => str_repeat('0', 64),
         'password' => 'nowe-haslo-123',
         'password_powtorzenie' => 'nowe-haslo-123',
     ], $session['csrf']);
@@ -314,11 +328,11 @@ test('271. token konta nieaktywnego daje 409', function (): void {
 
 test('272. udany reset zmienia hasło i pozwala się zalogować', function (): void {
     haslo_reset_clean();
-    haslo_reset_insert_token(4, 'token-poprawny-testowy', 'DATE_ADD(NOW(), INTERVAL 1 HOUR)');
+    haslo_reset_insert_token(4, str_repeat('1', 64), 'DATE_ADD(NOW(), INTERVAL 1 HOUR)');
 
     $session = haslo_reset_session();
     $response = post_json($session['cookies'], '/api/auth/reset-password.php', [
-        'token' => 'token-poprawny-testowy',
+        'token' => str_repeat('1', 64),
         'password' => 'nowe-haslo-123',
         'password_powtorzenie' => 'nowe-haslo-123',
     ], $session['csrf']);
@@ -341,12 +355,12 @@ test('272. udany reset zmienia hasło i pozwala się zalogować', function (): v
 
 test('273. udany reset zużywa token i unieważnia pozostałe', function (): void {
     haslo_reset_clean();
-    haslo_reset_insert_token(4, 'token-aktywny-testowy', 'DATE_ADD(NOW(), INTERVAL 1 HOUR)');
-    haslo_reset_insert_token(4, 'token-zapasowy-testowy', 'DATE_ADD(NOW(), INTERVAL 1 HOUR)');
+    haslo_reset_insert_token(4, str_repeat('2', 64), 'DATE_ADD(NOW(), INTERVAL 1 HOUR)');
+    haslo_reset_insert_token(4, str_repeat('3', 64), 'DATE_ADD(NOW(), INTERVAL 1 HOUR)');
 
     $session = haslo_reset_session();
     $response = post_json($session['cookies'], '/api/auth/reset-password.php', [
-        'token' => 'token-aktywny-testowy',
+        'token' => str_repeat('2', 64),
         'password' => 'inne-nowe-haslo',
         'password_powtorzenie' => 'inne-nowe-haslo',
     ], $session['csrf']);
