@@ -44,6 +44,13 @@ function json_respond_and_continue(int $status, array $body): void
         return;
     }
 
+    // Bufory wyjścia PHP (output_buffering w php.ini) trzymałyby payload do
+    // końca skryptu, czyli do końca wysyłki maila — opróżniamy je przed
+    // flush, żeby odpowiedź faktycznie opuściła serwer od razu. Gałąź
+    // fastcgi_finish_request() powyżej nie wymaga tej operacji.
+    while (ob_get_level() > 0 && ob_end_flush()) {
+    }
+
     flush();
 }
 
