@@ -415,26 +415,36 @@ więc obie ścieżki akceptują dokładnie te same hasła.
 #### Maile przez Proton Mail
 
 Wysyłka maili jest opcjonalna i nie wymaga żadnej zależności — `app/mail.php`
-zawiera minimalny klient SMTP (EHLO, STARTTLS, AUTH LOGIN) na `fsockopen`,
-bo wbudowana funkcja `mail()` PHP umie korzystać tylko z lokalnego sendmaila
-i nie uwierzytelni się w Proton Mail. Szablony maili (powitanie po rejestracji,
+zawiera minimalny klient SMTP (EHLO, STARTTLS, AUTH LOGIN) na gniazdach
+z jawnym kontekstem TLS, bo wbudowana funkcja `mail()` PHP umie korzystać
+tylko z lokalnego sendmaila i nie uwierzytelni się w Proton Mail. Nieznana
+wartość `MAIL_ENCRYPTION` jest odrzucana (dozwolone: `ssl`, `starttls`,
+`none`), a uwierzytelnienie bez szyfrowania działa wyłącznie do hosta
+lokalnego. Cała konwersacja ma łączny limit czasu, a link resetujący jest
+wysyłany po zamknięciu odpowiedzi, żeby czas odpowiedzi nie zdradzał
+istnienia konta. Szablony maili (powitanie po rejestracji,
 potwierdzenie rezerwacji, link resetu hasła) definiuje `app/powiadomienia.php`.
 
 Konfiguracja znajduje się w `.env` i obsługuje dwa warianty Proton Mail:
 
 - **Proton Mail Bridge** (konta płatne): aplikacja mostka słucha lokalnie,
   więc `MAIL_HOST=127.0.0.1`, `MAIL_PORT=1025`,
-  `MAIL_ENCRYPTION=starttls`, a `MAIL_USERNAME` i `MAIL_PASSWORD` to dane
-  logowania mostka pokazane w aplikacji Bridge.
+  `MAIL_ENCRYPTION=starttls`, a `MAIL_USERNAME` i `MAIL_PASSWORD` to login
+  i hasło mostka pokazane w aplikacji Bridge (zwykle adres konta Proton).
+  Certyfikat self-signed mostka jest akceptowany, bo weryfikację pomijamy
+  wyłącznie dla pętli zwrotnej.
 - **Token SMTP** (plany Business): `MAIL_HOST=smtp.protonmail.com`,
-  `MAIL_PORT=587`, `MAIL_ENCRYPTION=starttls`, `MAIL_USERNAME` to nazwa
-  tokenu, a `MAIL_PASSWORD` to wartość tokenu utworzonego w
-  Ustawieniach Proton.
+  `MAIL_PORT=587`, `MAIL_ENCRYPTION=starttls`, `MAIL_USERNAME` to adres
+  e-mail przypisany do tokenu (nie jego nazwa), a `MAIL_PASSWORD` to wartość
+  tokenu utworzonego w Ustawieniach Proton.
 
 `MAIL_FROM_EMAIL` musi być adresem konta Proton lub domeny zweryfikowanej
 w Proton, inaczej serwer odrzuci wysyłkę. `MAIL_ENABLED=false` (domyślnie)
-wyłącza wysyłkę, a aplikacja działa bez zmian — potwierdzenia są opcjonalne
-i porażka SMTP nigdy nie przerywa rejestracji, rezerwacji ani resetu hasła.
+wyłącza wysyłkę: rejestracja i rezerwacje działają bez zmian, bo potwierdzenia
+są opcjonalne. Reset hasła wymaga `MAIL_ENABLED=true`, ponieważ jednorazowy
+link istnieje wyłącznie w wysłanym mailu — przy wyłączonej poczcie token
+powstaje, ale nie dociera do użytkownika i nie da się go odczytać z bazy
+(jest tam wyłącznie jego SHA-256).
 
 ### Zrealizowano w Etapie 3 — panel administratora
 
