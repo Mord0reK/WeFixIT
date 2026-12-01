@@ -4,7 +4,7 @@ declare(strict_types=1);
 /*
     Wspólny moduł wysyłki maili przez zewnętrzny serwer SMTP.
 
-    Nie dodaje żadnej zależności — to minimalny klient SMTP na fsockopen
+    Nie dodaje żadnej zależności — to minimalny klient SMTP na gniazdach
     z STARTTLS i AUTH LOGIN, bo funkcja mail() PHP potrafi korzystać
     wyłącznie z lokalnego sendmaila i nie uwierzytelnia się w Proton Mail.
     Serwer i dane logowania pochodzą z .env (zobacz .env.example), więc
@@ -16,9 +16,15 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../public/config.php';
 
-// Próba połączenia i wymiana komend nie mogą zawiesić żądania na długo.
+// Próba połączenia nie może zawiesić żądania na długo; cała konwersacja
+// ma dodatkowo łączny limit, żeby zawieszony serwer nie blokował PHP.
 const MAIL_CONNECT_TIMEOUT = 10;
 const MAIL_STREAM_TIMEOUT = 15;
+const MAIL_TOTAL_TIMEOUT = 30;
+
+// Dozwolone wartości MAIL_ENCRYPTION. Każdą inną odrzucamy, żeby literówka
+// nie przełączyła wysyłki na połączenie jawne z danymi logowania.
+const MAIL_ENCRYPTIONS = ['ssl', 'starttls', 'none'];
 
 function mail_config(): array
 {
@@ -60,6 +66,13 @@ function mail_send(string $to, string $subject, string $htmlBody): bool
         return false;
     }
 
+    // Nieznana wartość szyfrowania nie może oznaczać zwykłego połączenia:
+    // literówka w .env nie może wysłać loginu i hasła jawnym tekstem.
+    if (!in_array($config['encryption'], MAIL_ENCRYPTIONS, true)) {
+        error_log('Mail: nieobsługiwana wartość MAIL_ENCRYPTION.');
+        return false;
+    }
+
     return smtp_send(
         $config['host'],
         $config['port'],
@@ -84,6 +97,14 @@ function smtp_body(string $htmlBody): string
     return chunk_split(base64_encode($htmlBody), 76, "\r\n");
 }
 
+// Pętla zwrotna nie jest podatna na zdalny podsłuch, więc lokalny mostek
+// (np. Proton Bridge na 127.0.0.1) może działać bez weryfikacji certyfikatu
+// i bez szyfrowania. Zdalne hosty zawsze weryfikujemy i szyfrujemy.
+function smtp_is_loopback(string $host): bool
+{
+    return in_array(strtolower($host), ['127.0.0.1', '::1', 'localhost'], true);
+}
+
 /*
     Czysta konwersacja SMTP: EHLO, STARTTLS, AUTH LOGIN, MAIL FROM, RCPT TO,
     DATA, QUIT. Sekrety nigdy nie trafiają do logów — zapisujemy wyłącznie
@@ -102,18 +123,19 @@ function smtp_send(
     string $htmlBody
 ): bool
 {
-    $remote = $encryption === 'ssl' ? 'ssl://' . $host : $host;
+    // Łączny limit czasu całej konwersacji: zawieszony serwer nie może
+    // trzymać żądania rejestracji, rezerwacji ani resetu przez minuty.
+    $deadline = microtime(true) + MAIL_TOTAL_TIMEOUT;
 
-    $socket = @fsockopen($remote, $port, $errorNumber, $errorMessage, MAIL_CONNECT_TIMEOUT);
+    $socket = smtp_open_socket($host, $port, $encryption);
 
-    if ($socket === false) {
-        error_log('Mail: nie udało się połączyć z serwerem SMTP.');
+    if ($socket === null) {
         return false;
     }
 
     stream_set_timeout($socket, MAIL_STREAM_TIMEOUT);
 
-    if (!smtp_finish($socket, $host, $encryption, $username, $password, $fromEmail, $fromName, $to, $subject, $htmlBody)) {
+    if (!smtp_finish($socket, $host, $encryption, $username, $password, $fromEmail, $fromName, $to, $subject, $htmlBody, $deadline)) {
         @fclose($socket);
         return false;
     }
@@ -121,6 +143,41 @@ function smtp_send(
     @fclose($socket);
 
     return true;
+}
+
+// Gniazdo otwieramy przez stream_socket_client z jawnym kontekstem SSL:
+// nazywamy oczekiwanego peera (SNI), a certyfikat weryfikujemy dla hostów
+// zdalnych magazynem CA systemu. Lokalny mostek ma zwykle certyfikat
+// self-signed, więc weryfikację pomijamy wyłącznie na pętli zwrotnej
+// (nigdy verify_peer=false dla hostów zdalnych).
+function smtp_open_socket(string $host, int $port, string $encryption)
+{
+    $loopback = smtp_is_loopback($host);
+    $context = stream_context_create([
+        'ssl' => [
+            'peer_name' => $host,
+            'SNI_enabled' => true,
+            'verify_peer' => !$loopback,
+            'verify_peer_name' => !$loopback,
+        ],
+    ]);
+
+    $scheme = $encryption === 'ssl' ? 'tls' : 'tcp';
+    $socket = @stream_socket_client(
+        $scheme . '://' . $host . ':' . $port,
+        $errorNumber,
+        $errorMessage,
+        MAIL_CONNECT_TIMEOUT,
+        STREAM_CLIENT_CONNECT,
+        $context
+    );
+
+    if ($socket === false) {
+        error_log('Mail: nie udało się połączyć z serwerem SMTP.');
+        return null;
+    }
+
+    return $socket;
 }
 
 function smtp_finish(
@@ -133,19 +190,20 @@ function smtp_finish(
     string $fromName,
     string $to,
     string $subject,
-    string $htmlBody
+    string $htmlBody,
+    float $deadline
 ): bool
 {
-    if (!smtp_expect($socket, 220, 'powitanie')) {
+    if (!smtp_expect($socket, 220, 'powitanie', $deadline)) {
         return false;
     }
 
-    if (!smtp_command($socket, 'EHLO wefixit.local', 250, 'EHLO')) {
+    if (!smtp_command($socket, 'EHLO wefixit.local', 250, 'EHLO', $deadline)) {
         return false;
     }
 
     if ($encryption === 'starttls') {
-        if (!smtp_command($socket, 'STARTTLS', 220, 'STARTTLS')) {
+        if (!smtp_command($socket, 'STARTTLS', 220, 'STARTTLS', $deadline)) {
             return false;
         }
 
@@ -154,34 +212,41 @@ function smtp_finish(
             return false;
         }
 
-        if (!smtp_command($socket, 'EHLO wefixit.local', 250, 'EHLO po STARTTLS')) {
+        if (!smtp_command($socket, 'EHLO wefixit.local', 250, 'EHLO po STARTTLS', $deadline)) {
             return false;
         }
     }
 
     if ($username !== '' && $password !== '') {
-        if (!smtp_command($socket, 'AUTH LOGIN', 334, 'AUTH LOGIN')) {
+        // Bez szyfrowania dane logowania lecą jawnym tekstem (base64),
+        // więc poza pętlą zwrotną uwierzytelnienia odmawiamy.
+        if ($encryption === 'none' && !smtp_is_loopback($host)) {
+            error_log('Mail: odmówiono uwierzytelnienia SMTP bez szyfrowania poza hostem lokalnym.');
             return false;
         }
 
-        if (!smtp_command($socket, base64_encode($username), 334, 'login SMTP')) {
+        if (!smtp_command($socket, 'AUTH LOGIN', 334, 'AUTH LOGIN', $deadline)) {
             return false;
         }
 
-        if (!smtp_command($socket, base64_encode($password), 235, 'hasło SMTP')) {
+        if (!smtp_command($socket, base64_encode($username), 334, 'login SMTP', $deadline)) {
+            return false;
+        }
+
+        if (!smtp_command($socket, base64_encode($password), 235, 'hasło SMTP', $deadline)) {
             return false;
         }
     }
 
-    if (!smtp_command($socket, 'MAIL FROM:<' . $fromEmail . '>', 250, 'MAIL FROM')) {
+    if (!smtp_command($socket, 'MAIL FROM:<' . $fromEmail . '>', 250, 'MAIL FROM', $deadline)) {
         return false;
     }
 
-    if (!smtp_command($socket, 'RCPT TO:<' . $to . '>', 250, 'RCPT TO')) {
+    if (!smtp_command($socket, 'RCPT TO:<' . $to . '>', 250, 'RCPT TO', $deadline)) {
         return false;
     }
 
-    if (!smtp_command($socket, 'DATA', 354, 'DATA')) {
+    if (!smtp_command($socket, 'DATA', 354, 'DATA', $deadline)) {
         return false;
     }
 
@@ -194,28 +259,38 @@ function smtp_finish(
 
     $body = $headers . "\r\n" . smtp_body($htmlBody);
 
-    if (!smtp_command($socket, $body . "\r\n.", 250, 'zakończenie DATA')) {
+    if (!smtp_command($socket, $body . "\r\n.", 250, 'zakończenie DATA', $deadline)) {
         return false;
     }
 
-    smtp_command($socket, 'QUIT', 221, 'QUIT');
+    smtp_command($socket, 'QUIT', 221, 'QUIT', $deadline);
 
     return true;
 }
 
 // Wysyła komendę i sprawdza, czy odpowiedź zaczyna się od oczekiwanego kodu.
-function smtp_command($socket, string $command, int $expectedCode, string $stage): bool
+function smtp_command($socket, string $command, int $expectedCode, string $stage, float $deadline): bool
 {
+    if (microtime(true) > $deadline) {
+        error_log('Mail: przekroczono łączny czas wysyłki w fazie ' . $stage . '.');
+        return false;
+    }
+
     if (@fwrite($socket, $command . "\r\n") === false) {
         error_log('Mail: nie udało się wysłać komendy w fazie ' . $stage . '.');
         return false;
     }
 
-    return smtp_expect($socket, $expectedCode, $stage);
+    return smtp_expect($socket, $expectedCode, $stage, $deadline);
 }
 
-function smtp_expect($socket, int $expectedCode, string $stage): bool
+function smtp_expect($socket, int $expectedCode, string $stage, float $deadline): bool
 {
+    if (microtime(true) > $deadline) {
+        error_log('Mail: przekroczono łączny czas wysyłki w fazie ' . $stage . '.');
+        return false;
+    }
+
     // Odpowiedzi wieloliniowe (np. EHLO) mają w czwartej pozycji myślnik,
     // dopóki nie nadejdzie wiersz kończący — czytamy do niego, żeby kolejne
     // komendy nie odczytały pozostałości jako własnych odpowiedzi.
