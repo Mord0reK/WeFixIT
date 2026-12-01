@@ -145,6 +145,13 @@ if ($result['status'] === 'not_found') {
     json_response(404, ['error' => 'Nie znaleziono nieobecności.']);
 }
 
+if ($result['status'] === 'overlap') {
+    json_response(422, [
+        'error' => 'Nieprawidłowe dane nieobecności.',
+        'errors' => $result['errors'] ?? ['data_od' => PRACOWNIK_NIEOBECNOSC_OVERLAP_ERROR],
+    ]);
+}
+
 if ($result['status'] === 'invalid_transition') {
     json_response(422, [
         'error' => 'Nieprawidłowe dane nieobecności.',
