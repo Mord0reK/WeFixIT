@@ -40,6 +40,8 @@ const LOG_VIEW_ACTIONS = [
     'rezerwacja_anulowana',
     'uzytkownik_rola_zmieniona',
     'uzytkownik_status_zmieniony',
+    'haslo_zresetowane',
+    'reset_mail_nieudany',
 ];
 
 const LOG_VIEW_LEVELS = ['info', 'warning', 'critical'];
