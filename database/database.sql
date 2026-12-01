@@ -4,6 +4,10 @@ SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS log_zdarzen;
 DROP TABLE IF EXISTS proby_logowania;
 DROP TABLE IF EXISTS tokeny_resetu_hasla;
+DROP VIEW IF EXISTS widok_oferta;
+DROP VIEW IF EXISTS widok_grafik_pracownikow;
+DROP FUNCTION IF EXISTS fn_czas_trwania_tekst;
+DROP FUNCTION IF EXISTS fn_dzien_tygodnia_nazwa;
 DROP TABLE IF EXISTS nieobecnosci;
 DROP TABLE IF EXISTS rezerwacje;
 DROP TABLE IF EXISTS godziny_pracy;
@@ -423,6 +427,164 @@ CREATE TABLE tokeny_resetu_hasla (
         wygasa
     )
 ) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------------
+-- Dodatkowe obiekty bazy: funkcje, widoki i wyzwalacze.
+--
+-- Funkcje składają czytelny opis czasu trwania usługi i nazwę dnia tygodnia.
+-- DETERMINISTIC i NO SQL pozwalają tworzyć je także przy włączonym logowaniu
+-- binarnym bez uprawnień administracyjnych.
+-- ---------------------------------------------------------------------------
+
+CREATE FUNCTION fn_czas_trwania_tekst(minuty SMALLINT UNSIGNED)
+RETURNS VARCHAR(64) CHARSET utf8mb4
+DETERMINISTIC
+NO SQL
+RETURN CASE
+    WHEN minuty >= 60 AND (minuty MOD 60) = 0 THEN CONCAT(minuty DIV 60, ' godz.')
+    WHEN minuty >= 60 THEN CONCAT(minuty DIV 60, ' godz. ', minuty MOD 60, ' min')
+    ELSE CONCAT(minuty, ' min')
+END;
+
+CREATE FUNCTION fn_dzien_tygodnia_nazwa(dzien TINYINT UNSIGNED)
+RETURNS VARCHAR(16) CHARSET utf8mb4
+DETERMINISTIC
+NO SQL
+RETURN CASE dzien
+    WHEN 1 THEN 'Poniedziałek'
+    WHEN 2 THEN 'Wtorek'
+    WHEN 3 THEN 'Środa'
+    WHEN 4 THEN 'Czwartek'
+    WHEN 5 THEN 'Piątek'
+    WHEN 6 THEN 'Sobota'
+    WHEN 7 THEN 'Niedziela'
+    ELSE ''
+END;
+
+-- Widok oferty: aktywne usługi z aktywnych kategorii razem z liczbą aktywnych
+-- wykonawców i opisem czasu trwania. Korzysta z niego strona /oferta.
+
+CREATE VIEW widok_oferta AS
+SELECT
+    u.id,
+    u.nazwa,
+    u.opis,
+    u.kategoria_id,
+    k.nazwa AS kategoria_nazwa,
+    u.cena,
+    u.czas_trwania_minuty,
+    fn_czas_trwania_tekst(u.czas_trwania_minuty) AS czas_trwania_tekst,
+    (
+        SELECT COUNT(*)
+        FROM uslugi_pracownikow up
+        JOIN pracownicy p ON p.id = up.pracownik_id
+        JOIN uzytkownicy u2 ON u2.id = p.uzytkownik_id
+        WHERE up.usluga_id = u.id
+          AND up.aktywne = TRUE
+          AND p.aktywny = TRUE
+          AND u2.aktywny = TRUE
+    ) AS pracownicy_active
+FROM uslugi u
+JOIN kategorie_uslug k ON k.id = u.kategoria_id
+WHERE u.aktywna = TRUE
+  AND k.aktywna = TRUE;
+
+-- Widok grafiku: tygodniowy plan pracy z polską nazwą dnia i danymi
+-- pracownika, wygodny do przeglądu kalendarza przez administratora.
+
+CREATE VIEW widok_grafik_pracownikow AS
+SELECT
+    g.id,
+    g.pracownik_id,
+    g.dzien_tygodnia,
+    fn_dzien_tygodnia_nazwa(g.dzien_tygodnia) AS dzien_nazwa,
+    g.czas_rozpoczecia,
+    g.czas_zakonczenia,
+    g.aktywne,
+    u.imie AS pracownik_imie,
+    u.nazwisko AS pracownik_nazwisko
+FROM godziny_pracy g
+JOIN pracownicy p ON p.id = g.pracownik_id
+JOIN uzytkownicy u ON u.id = p.uzytkownik_id;
+
+-- Wyzwalacze egzekują po stronie bazy reguły nakładania przedziałów, których
+-- nie da się wyrazić ograniczeniem UNIQUE — to blokuje wyłącznie duplikaty
+-- dokładne. Warunek konfliktu jest identyczny jak w aplikacji: istniejący
+-- początek < nowy koniec oraz istniejący koniec > nowy początek, więc
+-- przedziały stykające się granicami nie kolidują.
+
+CREATE TRIGGER trg_godziny_pracy_przed_wstawieniem
+BEFORE INSERT ON godziny_pracy
+FOR EACH ROW
+    IF NEW.aktywne = TRUE
+      AND EXISTS (
+        SELECT 1
+        FROM godziny_pracy g
+        WHERE g.pracownik_id = NEW.pracownik_id
+          AND g.dzien_tygodnia = NEW.dzien_tygodnia
+          AND g.aktywne = TRUE
+          AND g.czas_rozpoczecia < NEW.czas_zakonczenia
+          AND g.czas_zakonczenia > NEW.czas_rozpoczecia
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Przedział grafiku nachodzi na aktywny wpis pracownika.';
+    END IF;
+
+CREATE TRIGGER trg_godziny_pracy_przed_zmiana
+BEFORE UPDATE ON godziny_pracy
+FOR EACH ROW
+    IF NEW.aktywne = TRUE
+      AND EXISTS (
+        SELECT 1
+        FROM godziny_pracy g
+        WHERE g.pracownik_id = NEW.pracownik_id
+          AND g.dzien_tygodnia = NEW.dzien_tygodnia
+          AND g.aktywne = TRUE
+          AND g.id <> NEW.id
+          AND g.czas_rozpoczecia < NEW.czas_zakonczenia
+          AND g.czas_zakonczenia > NEW.czas_rozpoczecia
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Przedział grafiku nachodzi na aktywny wpis pracownika.';
+    END IF;
+
+-- Nieobecność o statusie oczekująca lub zatwierdzona zajmuje okres, więc nowy
+-- aktywny wniosek nie może go nakrywać. Statusy terminalne nie blokują,
+-- bo wniosek odrzucona lub anulowana nie istnieje dla grafiku. Predykat
+-- nakładania dat jest identyczny z pracownik_absence_overlap_exists().
+
+CREATE TRIGGER trg_nieobecnosci_przed_wstawieniem
+BEFORE INSERT ON nieobecnosci
+FOR EACH ROW
+    IF NEW.status IN ('oczekujaca', 'zatwierdzona')
+      AND EXISTS (
+        SELECT 1
+        FROM nieobecnosci n
+        WHERE n.pracownik_id = NEW.pracownik_id
+          AND n.status IN ('oczekujaca', 'zatwierdzona')
+          AND n.data_od <= NEW.data_do
+          AND n.data_do >= NEW.data_od
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Nieobecność nachodzi na aktywny wniosek pracownika.';
+    END IF;
+
+CREATE TRIGGER trg_nieobecnosci_przed_zmiana
+BEFORE UPDATE ON nieobecnosci
+FOR EACH ROW
+    IF NEW.status IN ('oczekujaca', 'zatwierdzona')
+      AND EXISTS (
+        SELECT 1
+        FROM nieobecnosci n
+        WHERE n.pracownik_id = NEW.pracownik_id
+          AND n.status IN ('oczekujaca', 'zatwierdzona')
+          AND n.id <> NEW.id
+          AND n.data_od <= NEW.data_do
+          AND n.data_do >= NEW.data_od
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Nieobecność nachodzi na aktywny wniosek pracownika.';
+    END IF;
 
 INSERT INTO uzytkownicy (id, imie, nazwisko, email, telefon, haslo_hash, rola, aktywny) VALUES
 (1, 'Administrator', 'Systemu', 'admin@wefixit.pl', '+48123456780', '$2y$12$5WalVqOzwEO80XzP7g65ReJzpBkI4o.kBX2ZJHfXOjmv0ZDPuVR8a', 'admin', TRUE),
