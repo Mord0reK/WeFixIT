@@ -767,7 +767,7 @@ w kodzie:
   `zatwierdzona`, `odrzucona`, `anulowana`).
 - REST API pod `/api/*` obsługujące AJAX i używające tych samych modułów
   domenowych co widoki SSR.
-- 314 automatycznie uruchamianych testów HTTP w CI na MariaDB 11.4, w tym test
+- 315 automatycznie uruchamianych testów HTTP w CI na MariaDB 11.4, w tym test
   równoległego zajęcia terminu (test 194) oraz testy resetu hasła i obiektów
   SQL (testy 254–280).
 - Wspólna reguła nakładania przedziałów wydzielona do `app/przedzialy.php`
@@ -872,7 +872,7 @@ uruchomieniem zestaw usuwa i ponownie tworzy tabele w tej bazie. Nie wskazuj
 w `DB_NAME` bazy deweloperskiej (np. `wefixit`) ani bazy z danymi do zachowania.
 
 Zestaw obejmuje testy Etapów 1–4 i uruchamia się przez `php tests/run.php`.
-Repozytorium zawiera 314 przypadków testowych w plikach `tests/cases_*.php`, od
+Repozytorium zawiera 315 przypadków testowych w plikach `tests/cases_*.php`, od
 `cases_registration.php` do `cases_password_reset.php`; pełna lista znajduje
 się w tabeli poniżej. Aktualny wynik — liczbę testów poprawnych i niepoprawnych
 oraz kontrolę logu serwera — wypisuje samo uruchomienie. Polecenie znajduje się
