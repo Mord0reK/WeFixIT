@@ -514,6 +514,11 @@ test('282. filtr dostepne=1 w SSR /oferta działa dla gościa i w panelu', funct
         'Gość powinien widzieć link SSR do filtra dostepne=1'
     );
 
+    assert_true(
+        strpos($guestAll['body'], 'aria-label="Włącz filtr usług z dostępnym wykonawcą"') !== false,
+        'Nieaktywny link filtra dostępności powinien mieć etykietę włączającą filtr'
+    );
+
     $guestAvailable = http_request($cookies, 'GET', '/oferta.php?kategoria=1&dostepne=1');
     assert_status(200, $guestAvailable, 'Publiczna oferta z dostepne=1 powinna zwrócić 200');
     assert_true(
@@ -525,8 +530,8 @@ test('282. filtr dostepne=1 w SSR /oferta działa dla gościa i w panelu', funct
         'Publiczna oferta z dostepne=1 powinna zachować usługę z aktywnym wykonawcą'
     );
     assert_true(
-        strpos($guestAvailable['body'], 'aria-pressed="true"') !== false,
-        'Aktywny link filtra dostępności powinien mieć aria-pressed="true"'
+        strpos($guestAvailable['body'], 'aria-label="Wyłącz filtr usług z dostępnym wykonawcą"') !== false,
+        'Aktywny link filtra dostępności powinien mieć etykietę wyłączającą filtr'
     );
 
     $session = login_as('jan.kowalski@example.com');

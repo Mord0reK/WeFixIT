@@ -275,7 +275,7 @@ if ($user !== null) {
 
             <div class="flex flex-wrap items-center gap-2">
                 <a href="<?= htmlspecialchars(oferta_guest_url($basePath, $categoryId, !$onlyAvailable), ENT_QUOTES, 'UTF-8') ?>"
-                    aria-pressed="<?= $onlyAvailable ? 'true' : 'false' ?>"
+                    aria-label="<?= $onlyAvailable ? 'Wyłącz filtr usług z dostępnym wykonawcą' : 'Włącz filtr usług z dostępnym wykonawcą' ?>"
                     class="<?= $onlyAvailable ? panel_button_classes('primary') : panel_button_classes('secondary') ?>">
                     Tylko z dostępnym wykonawcą
                 </a>

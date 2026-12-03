@@ -363,6 +363,7 @@
                 button.addEventListener('click', function () {
                     dateInput.value = iso;
                     renderCalendar();
+                    calendarDays.querySelector('[aria-pressed="true"]')?.focus();
                     updateCalendarHint();
                     clearErrors();
                     invalidateSlots('Wybierz usługę, pracownika i datę.');
