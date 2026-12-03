@@ -27,6 +27,12 @@
     const serviceSelect = document.getElementById('reservation-usluga');
     const employeeSelect = document.getElementById('reservation-pracownik');
     const dateInput = document.getElementById('reservation-data');
+    const calendar = document.getElementById('reservation-calendar');
+    const calendarMonthLabel = calendar ? calendar.querySelector('[data-calendar-month]') : null;
+    const calendarDays = calendar ? calendar.querySelector('[data-calendar-days]') : null;
+    const calendarPrev = calendar ? calendar.querySelector('[data-calendar-prev]') : null;
+    const calendarNext = calendar ? calendar.querySelector('[data-calendar-next]') : null;
+    const calendarSelected = document.getElementById('reservation-calendar-selected');
     const slotsContainer = document.getElementById('reservation-slots');
     const commentInput = document.getElementById('reservation-komentarz');
     const submitButton = document.getElementById('reservation-submit');
@@ -47,8 +53,20 @@
         godzina: 'godzina',
         komentarz: 'komentarz'
     };
+    const monthNames = [
+        'Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec',
+        'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'
+    ];
+    const monthNamesGenitive = [
+        'stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca',
+        'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'
+    ];
     const slotIdleClass = 'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-700 shadow-sm transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:focus-visible:ring-offset-zinc-900';
     const slotActiveClass = 'inline-flex h-9 items-center justify-center gap-2 rounded-md bg-zinc-900 px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 dark:focus-visible:ring-offset-zinc-900';
+    const calendarDayIdleClass = 'mx-auto inline-flex h-8 w-8 items-center justify-center rounded-md text-sm text-zinc-700 transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 dark:text-zinc-200 dark:hover:bg-zinc-800';
+    const calendarDayActiveClass = 'mx-auto inline-flex h-8 w-8 items-center justify-center rounded-md text-sm bg-zinc-900 text-white transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200';
+    const calendarDayDisabledClass = 'mx-auto inline-flex h-8 w-8 items-center justify-center rounded-md text-sm text-zinc-400 disabled:cursor-not-allowed disabled:opacity-50 dark:text-zinc-500';
+    const defaultCalendarHint = calendarSelected ? calendarSelected.textContent : '';
     let selectedStart = '';
     let requestId = 0;
     let availabilityBusy = false;
@@ -258,11 +276,139 @@
         }
     }
 
+    function parseIsoDate(iso) {
+        if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+            return null;
+        }
+
+        const parts = iso.split('-').map(Number);
+        const date = new Date(parts[0], parts[1] - 1, parts[2]);
+
+        return Number.isNaN(date.getTime()) ? null : date;
+    }
+
+    function formatIsoDate(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+
+        return year + '-' + month + '-' + day;
+    }
+
+    function formatReadableDate(date) {
+        return date.getDate() + ' ' + monthNamesGenitive[date.getMonth()] + ' ' + date.getFullYear();
+    }
+
+    const minIso = dateInput ? (dateInput.dataset.min || '') : '';
+    const maxIso = dateInput ? (dateInput.dataset.max || '') : '';
+    const minDate = parseIsoDate(minIso) || new Date();
+    const maxDate = parseIsoDate(maxIso) || minDate;
+    const minMonthIndex = minDate.getFullYear() * 12 + minDate.getMonth();
+    const maxMonthIndex = maxDate.getFullYear() * 12 + maxDate.getMonth();
+    let calendarView = new Date(minDate.getFullYear(), minDate.getMonth(), 1);
+
+    function updateCalendarHint() {
+        if (!calendarSelected) return;
+
+        const selected = parseIsoDate(dateInput.value);
+        calendarSelected.textContent = selected === null
+            ? defaultCalendarHint
+            : 'Wybrana data: ' + formatReadableDate(selected);
+    }
+
+    function renderCalendar() {
+        if (!calendarMonthLabel || !calendarDays || !calendarPrev || !calendarNext) {
+            return;
+        }
+
+        const viewMonthIndex = calendarView.getFullYear() * 12 + calendarView.getMonth();
+        calendarMonthLabel.textContent = monthNames[calendarView.getMonth()] + ' ' + calendarView.getFullYear();
+        calendarPrev.disabled = viewMonthIndex <= minMonthIndex;
+        calendarNext.disabled = viewMonthIndex >= maxMonthIndex;
+        calendarDays.replaceChildren();
+
+        const firstDay = new Date(calendarView.getFullYear(), calendarView.getMonth(), 1);
+        const offset = (firstDay.getDay() + 6) % 7;
+
+        for (let index = 0; index < offset; index += 1) {
+            calendarDays.appendChild(document.createElement('span'));
+        }
+
+        const daysInMonth = new Date(calendarView.getFullYear(), calendarView.getMonth() + 1, 0).getDate();
+        const selectedIso = dateInput.value;
+
+        for (let day = 1; day <= daysInMonth; day += 1) {
+            const date = new Date(calendarView.getFullYear(), calendarView.getMonth(), day);
+            const iso = formatIsoDate(date);
+            const inRange = (minIso === '' || iso >= minIso) && (maxIso === '' || iso <= maxIso);
+            const button = document.createElement('button');
+
+            button.type = 'button';
+            button.textContent = String(day);
+            button.setAttribute('aria-label', formatReadableDate(date));
+
+            if (!inRange) {
+                button.disabled = true;
+                button.className = calendarDayDisabledClass;
+            } else {
+                const isSelected = iso === selectedIso;
+
+                button.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+                button.className = isSelected ? calendarDayActiveClass : calendarDayIdleClass;
+
+                if (!isSelected && iso === minIso) {
+                    button.classList.add('ring-1', 'ring-inset', 'ring-zinc-300', 'dark:ring-zinc-600');
+                }
+
+                button.addEventListener('click', function () {
+                    dateInput.value = iso;
+                    renderCalendar();
+                    calendarDays.querySelector('[aria-pressed="true"]')?.focus();
+                    updateCalendarHint();
+                    clearErrors();
+                    invalidateSlots('Wybierz usługę, pracownika i datę.');
+                    loadSlots();
+                });
+            }
+
+            calendarDays.appendChild(button);
+        }
+    }
+
+    function resetCalendar() {
+        dateInput.value = '';
+        calendarView = new Date(minDate.getFullYear(), minDate.getMonth(), 1);
+        renderCalendar();
+        updateCalendarHint();
+    }
+
+    if (calendarPrev) {
+        calendarPrev.addEventListener('click', function () {
+            const currentIndex = calendarView.getFullYear() * 12 + calendarView.getMonth();
+
+            if (currentIndex <= minMonthIndex) return;
+
+            calendarView = new Date(calendarView.getFullYear(), calendarView.getMonth() - 1, 1);
+            renderCalendar();
+        });
+    }
+
+    if (calendarNext) {
+        calendarNext.addEventListener('click', function () {
+            const currentIndex = calendarView.getFullYear() * 12 + calendarView.getMonth();
+
+            if (currentIndex >= maxMonthIndex) return;
+
+            calendarView = new Date(calendarView.getFullYear(), calendarView.getMonth() + 1, 1);
+            renderCalendar();
+        });
+    }
+
     serviceSelect.addEventListener('change', function () {
         clearErrors();
         syncEmployeeOptions();
         employeeSelect.value = '';
-        dateInput.value = '';
+        resetCalendar();
         invalidateSlots('Wybierz usługę, pracownika i datę.');
         setSubmitState();
     });
@@ -418,5 +564,7 @@
     }
 
     syncEmployeeOptions();
+    renderCalendar();
+    updateCalendarHint();
     setSubmitState();
 })();

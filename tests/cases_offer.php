@@ -466,6 +466,111 @@ test('183. nieistniejąca usługa w panelu zwraca 404 wewnątrz panelu', functio
     );
 });
 
+test('281. filtr dostepne=1 w GET /api/oferta zawęża listę do usług z aktywnym wykonawcą', function (): void {
+    $cookies = [];
+
+    $all = http_request($cookies, 'GET', '/api/oferta.php');
+    assert_status(200, $all, 'Pełny endpoint oferty powinien zwrócić 200');
+    assert_true(
+        strpos($all['body'], 'Usługa XSS') !== false,
+        'Bez filtra dostepne=1 usługa bez przypisanego wykonawcy powinna być widoczna'
+    );
+
+    $available = http_request($cookies, 'GET', '/api/oferta.php?dostepne=1');
+    assert_status(200, $available, 'Endpoint oferty z dostepne=1 powinien zwrócić 200');
+
+    $data = json_body($available);
+    assert_same(true, $data['success'] ?? null, 'Odpowiedź powinna zawierać success: true');
+    $services = $data['uslugi'] ?? [];
+    assert_true(is_array($services) && count($services) > 0, 'Filtr dostepne=1 powinien zwrócić dostępne usługi');
+
+    foreach ($services as $service) {
+        assert_true(
+            ($service['pracownicy_active'] ?? 0) > 0,
+            'Filtr dostepne=1 może zwracać wyłącznie usługi z pracownicy_active > 0'
+        );
+    }
+
+    assert_true(
+        strpos($available['body'], 'Usługa XSS') === false,
+        'Usługa bez aktywnego wykonawcy nie może pojawić się przy dostepne=1'
+    );
+
+    $invalid = http_request($cookies, 'GET', '/api/oferta.php?dostepne=abc');
+    assert_status(200, $invalid, 'Nieprawidłowa wartość dostepne nie może powodować błędu');
+    assert_true(
+        strpos($invalid['body'], 'Usługa XSS') !== false,
+        'Nieprawidłowa wartość dostepne powinna oznaczać brak filtra'
+    );
+});
+
+test('282. filtr dostepne=1 w SSR /oferta działa dla gościa i w panelu', function (): void {
+    $cookies = [];
+
+    $guestAll = http_request($cookies, 'GET', '/oferta.php');
+    assert_status(200, $guestAll, 'Publiczna oferta powinna zwrócić 200');
+    assert_true(
+        strpos($guestAll['body'], 'dostepne=1') !== false,
+        'Gość powinien widzieć link SSR do filtra dostepne=1'
+    );
+
+    assert_true(
+        strpos($guestAll['body'], 'aria-label="Włącz filtr usług z dostępnym wykonawcą"') !== false,
+        'Nieaktywny link filtra dostępności powinien mieć etykietę włączającą filtr'
+    );
+
+    $guestAvailable = http_request($cookies, 'GET', '/oferta.php?kategoria=1&dostepne=1');
+    assert_status(200, $guestAvailable, 'Publiczna oferta z dostepne=1 powinna zwrócić 200');
+    assert_true(
+        strpos($guestAvailable['body'], 'Usługa XSS') === false,
+        'Publiczna oferta z dostepne=1 powinna ukrywać usługę bez aktywnego wykonawcy'
+    );
+    assert_true(
+        strpos($guestAvailable['body'], 'Kompleksowa diagnostyka sprzętowa') !== false,
+        'Publiczna oferta z dostepne=1 powinna zachować usługę z aktywnym wykonawcą'
+    );
+    assert_true(
+        strpos($guestAvailable['body'], 'aria-label="Wyłącz filtr usług z dostępnym wykonawcą"') !== false,
+        'Aktywny link filtra dostępności powinien mieć etykietę wyłączającą filtr'
+    );
+
+    $session = login_as('jan.kowalski@example.com');
+    assert_status(200, $session['response'], 'Logowanie klienta powinno się udać');
+
+    $panelAvailable = http_request($session['cookies'], 'GET', '/oferta.php?dostepne=1');
+    assert_status(200, $panelAvailable, 'Oferta w panelu z dostepne=1 powinna zwrócić 200');
+    assert_true(
+        strpos($panelAvailable['body'], 'name="dostepne"') !== false,
+        'Formularz oferty w panelu powinien zawierać checkbox dostepne'
+    );
+    assert_true(
+        strpos($panelAvailable['body'], 'Usługa XSS') === false,
+        'Oferta w panelu z dostepne=1 powinna ukrywać usługę bez aktywnego wykonawcy'
+    );
+    assert_true(
+        preg_match('/id="offer-available-only"[^>]*\bchecked\b/', $panelAvailable['body']) === 1,
+        'Checkbox dostepne powinien być zaznaczony po wejściu na ?dostepne=1'
+    );
+});
+
+test('283. filtr dostepne=1 łączy się z kategorią i frazą wyszukiwania w GET /api/oferta', function (): void {
+    $cookies = [];
+
+    $empty = http_request($cookies, 'GET', '/api/oferta.php?kategoria=1&szukaj=XSS&dostepne=1');
+    assert_status(200, $empty, 'Połączone filtry powinny zwrócić 200');
+
+    $emptyData = json_body($empty);
+    assert_same([], $emptyData['uslugi'] ?? null, 'Usługa bez wykonawcy powinna zniknąć przy dostepne=1');
+
+    $matched = http_request($cookies, 'GET', '/api/oferta.php?kategoria=1&szukaj=diagnostyka&dostepne=1');
+    assert_status(200, $matched, 'Połączone filtry dla dostępnej usługi powinny zwrócić 200');
+
+    $matchedData = json_body($matched);
+    $services = $matchedData['uslugi'] ?? [];
+    assert_same(1, count($services), 'Dostępna usługa w kategorii 1 powinna zostać zwrócona');
+    assert_same('Kompleksowa diagnostyka sprzętowa', $services[0]['nazwa'] ?? null, 'Powinna zostać dopasowana diagnostyka');
+});
+
 test_group('Oferta — dane nieaktywne', 'database/database.sql');
 
 test('169. usługa w nieaktywnej kategorii nie pojawia się w ofercie', function (): void {
@@ -533,5 +638,30 @@ test('171. nieaktywne konto pracownika oznacza brak dostępności usługi', func
     assert_true(
         strpos($offer['body'], 'Elektronik') === false,
         'Nazwisko nieaktywnego pracownika nie może pojawić się w ofercie'
+    );
+});
+
+test('284. dezaktywacja jedynego pracownika wyklucza usługę z filtra dostepne=1', function (): void {
+    $cookies = [];
+
+    $all = http_request($cookies, 'GET', '/oferta.php');
+    assert_status(200, $all, 'Oferta bez filtra dostepne=1 powinna zwrócić 200');
+    assert_true(
+        strpos($all['body'], 'Wymiana matrycy w laptopie') !== false,
+        'Usługa bez aktywnego wykonawcy pozostaje widoczna bez filtra dostepne=1'
+    );
+
+    $ssr = http_request($cookies, 'GET', '/oferta.php?dostepne=1');
+    assert_status(200, $ssr, 'Oferta z dostepne=1 powinna zwrócić 200');
+    assert_true(
+        strpos($ssr['body'], 'Wymiana matrycy w laptopie') === false,
+        'Usługa po dezaktywacji jedynego wykonawcy nie może pojawić się w /oferta?dostepne=1'
+    );
+
+    $api = http_request($cookies, 'GET', '/api/oferta.php?dostepne=1');
+    assert_status(200, $api, 'Endpoint /api/oferta?dostepne=1 powinien zwrócić 200');
+    assert_true(
+        strpos($api['body'], 'Wymiana matrycy w laptopie') === false,
+        'Usługa po dezaktywacji jedynego wykonawcy nie może pojawić się w /api/oferta?dostepne=1'
     );
 });
