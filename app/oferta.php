@@ -30,6 +30,12 @@ function oferta_category_filter(mixed $value): int
     return oferta_id_value($value) ?? 0;
 }
 
+// Filtr dostępności: tylko wartość 1 zawęża listę do usług z aktywnym wykonawcą.
+function oferta_available_only_filter(mixed $value): bool
+{
+    return $value === true || $value === 1 || $value === '1';
+}
+
 function oferta_id_value(mixed $value): ?int
 {
     if (is_int($value)) {
@@ -120,7 +126,7 @@ function oferta_service_row(array $row): array
     ];
 }
 
-function oferta_uslugi(int $categoryId = 0, string $search = ''): ?array
+function oferta_uslugi(int $categoryId = 0, string $search = '', bool $onlyAvailable = false): ?array
 {
     $pdo = oferta_db();
 
@@ -141,6 +147,10 @@ function oferta_uslugi(int $categoryId = 0, string $search = ''): ?array
     if ($search !== '') {
         $conditions[] = 'nazwa LIKE CONCAT(\'%\', :szukaj, \'%\')';
         $params['szukaj'] = pagination_like_pattern($search);
+    }
+
+    if ($onlyAvailable) {
+        $conditions[] = 'pracownicy_active > 0';
     }
 
     try {

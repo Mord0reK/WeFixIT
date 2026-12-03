@@ -680,9 +680,9 @@ pozostaje świadomie bez zmian.
 
 | Ścieżka publiczna | Dostęp | Zakres |
 |-------------------|--------|--------|
-| `/oferta` | publiczny | Lista aktywnych usług w aktywnych kategoriach z filtrem kategorii, czasem trwania, ceną i informacją o dostępności aktywnego wykonawcy. |
+| `/oferta` | publiczny | Lista aktywnych usług w aktywnych kategoriach z filtrem kategorii, filtrem dostępności (`dostepne=1` — tylko usługi z aktywnym wykonawcą; checkbox w panelu, link SSR dla gościa), czasem trwania, ceną i informacją o dostępności aktywnego wykonawcy. |
 | `/usluga?id=N` | publiczny | Szczegóły pojedynczej aktywnej usługi, lista przypisanych aktywnych pracowników oraz warunkowy przycisk CTA zależny od sesji i roli. |
-| `/rezerwacja` | `klient`, `admin` (`require_role(['klient', 'admin'])`) | Formularz wyboru usługi, pracownika, daty, godziny i komentarza; mapa pracowników przekazywana jest w `data-employees`, a wolne terminy pobierane są przez AJAX. Pozycja w menu bocznym jest widoczna dla `klient` i `admin`. |
+| `/rezerwacja` | `klient`, `admin` (`require_role(['klient', 'admin'])`) | Formularz wyboru usługi, pracownika, daty (jawna siatka kalendarza w horyzoncie 14 dni), godziny i komentarza; mapa pracowników przekazywana jest w `data-employees`, a wolne terminy pobierane są przez AJAX. Pozycja w menu bocznym jest widoczna dla `klient` i `admin`. |
 | `/panel` | zalogowany użytkownik (`require_login()`) | Panel klienta z rozłącznymi sekcjami „Nadchodzące” i „Historia”, przyciskiem anulowania przyszłych rezerwacji (`oczekujaca`, `potwierdzona`) oraz rozwijaną historią zmian `<details>`. |
 | `/pracownik` | `pracownik`, `admin` | Panel pracownika z rozłącznymi sekcjami „Dzisiaj”, „Nadchodzące” i „Historia”, danymi kontaktowymi klienta, przyciskami maszyny stanów przypisanych wizyt i historią zmian `<details>`. Dla administratora wyświetla kartę informacyjną o braku profilu pracownika z linkiem do `/rezerwacje`. |
 
@@ -694,7 +694,8 @@ Proces składania rezerwacji przebiega w stałej kolejności:
 1. Wybór usługi zawęża listę pracowników do aktywnych wykonawców przypisanych
    do tej usługi (`data-employees` przebudowywane w JavaScripcie bez duplikatów
    i bez polegania na `option[hidden]`).
-2. Wybór pracownika i daty uruchamia żądanie `GET /api/availability`, które
+2. Wybór pracownika i dnia w siatce kalendarza (dni poza horyzontem 14 dni są
+   zablokowane) uruchamia żądanie `GET /api/availability`, które
    zwraca wolne przedziały czasowe; licznik żądań w skrypcie odrzuca spóźnione
    odpowiedzi sieciowe.
 3. Wybór godziny odblokowuje wysłanie formularza przez `POST /api/reservations`
@@ -784,7 +785,7 @@ w kodzie:
   `zatwierdzona`, `odrzucona`, `anulowana`).
 - REST API pod `/api/*` obsługujące AJAX i używające tych samych modułów
   domenowych co widoki SSR.
-- 315 automatycznie uruchamianych testów HTTP w CI na MariaDB 11.4, w tym test
+- 320 automatycznie uruchamianych testów HTTP w CI na MariaDB 11.4, w tym test
   równoległego zajęcia terminu (test 194) oraz testy resetu hasła i obiektów
   SQL (testy 254–280).
 - Wspólna reguła nakładania przedziałów wydzielona do `app/przedzialy.php`
@@ -889,7 +890,7 @@ uruchomieniem zestaw usuwa i ponownie tworzy tabele w tej bazie. Nie wskazuj
 w `DB_NAME` bazy deweloperskiej (np. `wefixit`) ani bazy z danymi do zachowania.
 
 Zestaw obejmuje testy Etapów 1–4 i uruchamia się przez `php tests/run.php`.
-Repozytorium zawiera 315 przypadków testowych w plikach `tests/cases_*.php`, od
+Repozytorium zawiera 320 przypadków testowych w plikach `tests/cases_*.php`, od
 `cases_registration.php` do `cases_password_reset.php`; pełna lista znajduje
 się w tabeli poniżej. Aktualny wynik — liczbę testów poprawnych i niepoprawnych
 oraz kontrolę logu serwera — wypisuje samo uruchomienie. Polecenie znajduje się
@@ -915,9 +916,9 @@ w sekcji [Uruchomienie testów](#uruchomienie-testów).
 | [`tests/cases_admin_pagination.php`](tests/cases_admin_pagination.php) | Allowlista `page`/`size`, metadane paginacji, wyszukiwanie i linki zachowujące filtry. |
 | [`tests/cases_admin_log_export.php`](tests/cases_admin_log_export.php) | Filtry dziennika, prywatność aktora, BOM i filtry CSV oraz neutralizacja formuł. |
 | [`tests/cases_intervals.php`](tests/cases_intervals.php) | Reguła konfliktu przedziałów, siatka slotów 15 minut, brak nachodzenia i obsługa końca dnia `24:00:00`. |
-| [`tests/cases_offer.php`](tests/cases_offer.php) | Publiczna oferta i szczegóły usługi, filtry kategorii oraz ukrywanie nieaktywnych danych. |
+| [`tests/cases_offer.php`](tests/cases_offer.php) | Publiczna oferta i szczegóły usługi, filtry kategorii, wyszukiwanie, filtr dostępności (`dostepne=1`) oraz ukrywanie nieaktywnych danych. |
 | [`tests/cases_reservations.php`](tests/cases_reservations.php) | `GET /api/availability` i `POST /api/reservations`: walidacja, konflikty, cena z serwera i równoległe żądania pod blokadą `FOR UPDATE`. |
-| [`tests/cases_reservation_form.php`](tests/cases_reservation_form.php) | Widok `/rezerwacja`, mapa `data-employees`, wstępny wybór usługi, menu ról i warunkowe CTA. |
+| [`tests/cases_reservation_form.php`](tests/cases_reservation_form.php) | Widok `/rezerwacja`, siatka kalendarza 14 dni, mapa `data-employees`, wstępny wybór usługi, menu ról i warunkowe CTA. |
 | [`tests/cases_client_panel.php`](tests/cases_client_panel.php) | Panel klienta `/panel` i `PATCH /api/client-reservations`: izolacja danych, ownership, statusy i przenoszenie do historii. |
 | [`tests/cases_employee_panel.php`](tests/cases_employee_panel.php) | Panel pracownika `/pracownik` i `PATCH /api/employee-reservations`: izolacja wizyt, maszyna stanów i rozłączność sekcji. |
 | [`tests/cases_stage4_regression.php`](tests/cases_stage4_regression.php) | Regresja Etapu 4: wpisy `log_zdarzen`, `reservation_history_batch()` bez N+1 oraz historia `<details>` w panelach. |

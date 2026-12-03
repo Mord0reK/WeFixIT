@@ -13,6 +13,7 @@
     const errorBox = document.getElementById('offer-error');
     const valueLabel = document.querySelector('[data-offer-category-value]');
     const searchInput = form !== null ? form.querySelector('input[name="szukaj"]') : null;
+    const availableOnlyInput = form !== null ? form.querySelector('input[name="dostepne"]') : null;
     const clearLink = form !== null ? form.querySelector('[data-clear-filters]') : null;
     const menu = form !== null ? form.querySelector('[data-filter-menu]') : null;
 
@@ -67,8 +68,12 @@
         return searchInput !== null ? searchInput.value.trim() : '';
     }
 
+    function availableOnly() {
+        return availableOnlyInput !== null && availableOnlyInput.checked;
+    }
+
     function hasFilters() {
-        return selectedCategoryId() !== '0' || searchValue() !== '';
+        return selectedCategoryId() !== '0' || searchValue() !== '' || availableOnly();
     }
 
     function emptyState() {
@@ -77,7 +82,7 @@
         if (hasFilters()) {
             box.appendChild(el('p', 'text-sm font-medium text-zinc-900 dark:text-zinc-50', 'Brak usług dla wybranych filtrów'));
             box.appendChild(el('p', 'mt-1 text-sm text-zinc-500 dark:text-zinc-400',
-                'Zmień kategorię lub frazę wyszukiwania, aby zobaczyć inne usługi.'));
+                'Zmień kategorię, frazę wyszukiwania lub filtr dostępności, aby zobaczyć inne usługi.'));
         } else {
             box.appendChild(el('p', 'text-sm font-medium text-zinc-900 dark:text-zinc-50', 'Brak usług w ofercie'));
             box.appendChild(el('p', 'mt-1 text-sm text-zinc-500 dark:text-zinc-400',
@@ -288,6 +293,10 @@
 
         if (searchInput !== null) {
             searchInput.value = '';
+        }
+
+        if (availableOnlyInput !== null) {
+            availableOnlyInput.checked = false;
         }
 
         const neutral = menu.querySelector('input[name="kategoria"]');

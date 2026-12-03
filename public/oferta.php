@@ -20,13 +20,29 @@ $basePath = auth_base_path();
 $user = current_user();
 $categoryId = oferta_category_filter($_GET['kategoria'] ?? null);
 $search = pagination_search_value($_GET['szukaj'] ?? null);
+$onlyAvailable = oferta_available_only_filter($_GET['dostepne'] ?? null);
 $categories = oferta_kategorie();
-$services = oferta_uslugi($categoryId, $search);
+$services = oferta_uslugi($categoryId, $search, $onlyAvailable);
 $servicesByCategory = [];
-$filtersActive = $categoryId > 0 || $search !== '';
+$filtersActive = $categoryId > 0 || $search !== '' || $onlyAvailable;
 
 foreach ($services ?? [] as $service) {
     $servicesByCategory[$service['kategoria_id']][] = $service;
+}
+
+function oferta_guest_url(string $basePath, int $categoryId, bool $onlyAvailable): string
+{
+    $query = [];
+
+    if ($categoryId > 0) {
+        $query['kategoria'] = $categoryId;
+    }
+
+    if ($onlyAvailable) {
+        $query['dostepne'] = 1;
+    }
+
+    return $basePath . '/oferta' . ($query === [] ? '' : '?' . http_build_query($query));
 }
 
 /*
@@ -60,7 +76,7 @@ function oferta_view_list(
                 <?php if ($filtersActive): ?>
                     <p class="text-sm font-medium text-zinc-900 dark:text-zinc-50">Brak usług dla wybranych filtrów</p>
                     <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                        Zmień kategorię lub frazę wyszukiwania, aby zobaczyć inne usługi.
+                        Zmień kategorię, frazę wyszukiwania lub filtr dostępności, aby zobaczyć inne usługi.
                     </p>
                 <?php else: ?>
                     <p class="text-sm font-medium text-zinc-900 dark:text-zinc-50">Brak usług w ofercie</p>
@@ -187,6 +203,16 @@ if ($user !== null) {
                 </div>
             </div>
 
+            <div class="flex items-center">
+                <label for="offer-available-only" class="inline-flex items-center gap-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                    <input id="offer-available-only" name="dostepne" type="checkbox" value="1"
+                        data-filter-auto-submit
+                        <?= $onlyAvailable ? 'checked' : '' ?>
+                        class="h-4 w-4 rounded border-zinc-300 accent-zinc-900 dark:border-zinc-700 dark:accent-zinc-100">
+                    Tylko z dostępnym wykonawcą
+                </label>
+            </div>
+
             <div class="flex flex-wrap items-center gap-2 sm:items-end">
                 <button type="submit" class="<?= panel_button_classes('secondary') ?>">Szukaj</button>
                 <a href="<?= htmlspecialchars($offerUrl, ENT_QUOTES, 'UTF-8') ?>"
@@ -233,18 +259,28 @@ if ($user !== null) {
             </p>
         </header>
 
-        <nav aria-label="Filtruj ofertę według kategorii" class="mb-6 flex flex-wrap gap-2">
-            <a href="<?= htmlspecialchars($basePath . '/oferta', ENT_QUOTES, 'UTF-8') ?>"
-                class="<?= $categoryId === 0 ? panel_button_classes('primary') : panel_button_classes('secondary') ?>">
-                Wszystkie
-            </a>
-            <?php foreach ($categories ?? [] as $category): ?>
-                <a href="<?= htmlspecialchars($basePath . '/oferta?kategoria=' . $category['id'], ENT_QUOTES, 'UTF-8') ?>"
-                    class="<?= $categoryId === $category['id'] ? panel_button_classes('primary') : panel_button_classes('secondary') ?>">
-                    <?= htmlspecialchars($category['nazwa'], ENT_QUOTES, 'UTF-8') ?>
+        <div class="mb-6 space-y-3">
+            <nav aria-label="Filtruj ofertę według kategorii" class="flex flex-wrap gap-2">
+                <a href="<?= htmlspecialchars(oferta_guest_url($basePath, 0, $onlyAvailable), ENT_QUOTES, 'UTF-8') ?>"
+                    class="<?= $categoryId === 0 ? panel_button_classes('primary') : panel_button_classes('secondary') ?>">
+                    Wszystkie
                 </a>
-            <?php endforeach; ?>
-        </nav>
+                <?php foreach ($categories ?? [] as $category): ?>
+                    <a href="<?= htmlspecialchars(oferta_guest_url($basePath, $category['id'], $onlyAvailable), ENT_QUOTES, 'UTF-8') ?>"
+                        class="<?= $categoryId === $category['id'] ? panel_button_classes('primary') : panel_button_classes('secondary') ?>">
+                        <?= htmlspecialchars($category['nazwa'], ENT_QUOTES, 'UTF-8') ?>
+                    </a>
+                <?php endforeach; ?>
+            </nav>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="<?= htmlspecialchars(oferta_guest_url($basePath, $categoryId, !$onlyAvailable), ENT_QUOTES, 'UTF-8') ?>"
+                    aria-pressed="<?= $onlyAvailable ? 'true' : 'false' ?>"
+                    class="<?= $onlyAvailable ? panel_button_classes('primary') : panel_button_classes('secondary') ?>">
+                    Tylko z dostępnym wykonawcą
+                </a>
+            </div>
+        </div>
 
         <?php oferta_view_list(
             $basePath,

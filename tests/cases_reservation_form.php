@@ -239,3 +239,33 @@ test('206. formularz przekazuje pracowników przez data-employees', function ():
         'Formularz nie może już renderować opcji z data-usluga-id'
     );
 });
+
+test('285. formularz rezerwacji renderuje siatkę kalendarza z horyzontem 14 dni', function (): void {
+    $session = login_as('jan.kowalski@example.com');
+    assert_status(200, $session['response'], 'Logowanie klienta powinno się udać');
+
+    $response = http_request($session['cookies'], 'GET', '/rezerwacja.php');
+    assert_status(200, $response, 'Formularz rezerwacji powinien zwrócić 200');
+
+    $today = (new DateTimeImmutable('today'))->format('Y-m-d');
+    $maxDate = (new DateTimeImmutable('today'))->modify('+13 days')->format('Y-m-d');
+
+    assert_true(
+        strpos($response['body'], 'id="reservation-calendar"') !== false,
+        'Formularz powinien zawierać kontener siatki kalendarza'
+    );
+    assert_true(
+        strpos($response['body'], 'data-calendar-days') !== false,
+        'Kalendarz powinien zawierać siatkę dni'
+    );
+    assert_true(
+        strpos($response['body'], 'data-calendar-prev') !== false
+        && strpos($response['body'], 'data-calendar-next') !== false,
+        'Kalendarz powinien zawierać przyciski nawigacji między miesiącami'
+    );
+    assert_true(
+        strpos($response['body'], 'data-min="' . $today . '"') !== false
+        && strpos($response['body'], 'data-max="' . $maxDate . '"') !== false,
+        'Pole daty powinno przekazywać 14-dniowy zakres do kalendarza'
+    );
+});
