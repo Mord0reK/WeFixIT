@@ -56,18 +56,12 @@
         button.textContent = 'Zapisywanie…';
 
         try {
-            const response = await fetch(form.action, {
-                method: 'PATCH',
-                credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-                body: JSON.stringify({
-                    imie: form.elements.imie.value.trim(),
-                    nazwisko: form.elements.nazwisko.value.trim(),
-                    email: form.elements.email.value.trim(),
-                    telefon: form.elements.telefon.value.trim()
-                })
+            const { response, data } = await window.panelFetchJson(form.action, 'PATCH', {
+                imie: form.elements.imie.value.trim(),
+                nazwisko: form.elements.nazwisko.value.trim(),
+                email: form.elements.email.value.trim(),
+                telefon: form.elements.telefon.value.trim()
             });
-            const data = await response.json();
 
             if (!response.ok || data.success !== true) {
                 showErrors(data);

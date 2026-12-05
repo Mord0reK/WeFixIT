@@ -249,22 +249,8 @@
 
     if (list === null) return;
 
-    async function send(url, payload) {
-        const response = await fetch(url, {
-            method: 'PATCH',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-            body: JSON.stringify(payload)
-        });
-        let data = {};
-
-        try {
-            data = await response.json();
-        } catch {
-            data = {};
-        }
-
-        return { response: response, data: data };
+    function send(url, payload) {
+        return window.panelFetchJson(url, 'PATCH', payload);
     }
 
     // Delegacja na tabeli: wiersze są przebudowywane po każdym odświeżeniu.

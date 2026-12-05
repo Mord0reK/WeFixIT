@@ -68,19 +68,11 @@
         submit.textContent = 'Zapisywanie…';
 
         try {
-            const response = await fetch(form.action, {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-                body: JSON.stringify({ pracownik_id: employeeId, usluga_ids: serviceIds })
-            });
-            let data = {};
-
-            try {
-                data = await response.json();
-            } catch {
-                data = {};
-            }
+            const { response, data } = await window.panelFetchJson(
+                form.action,
+                'POST',
+                { pracownik_id: employeeId, usluga_ids: serviceIds }
+            );
 
             if (!response.ok || data.success !== true) {
                 showErrors(data);

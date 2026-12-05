@@ -9,93 +9,100 @@
 
     if (!page) return;
 
-    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-    const csrfToken = csrfMeta ? csrfMeta.content : '';
     const scheduleApi = page.dataset.scheduleApi || '';
     const absencesApi = page.dataset.absencesApi || '';
     const employeeId = Number(page.dataset.employeeId || 0);
     const defaultDay = Number(page.dataset.defaultDay || 1);
 
-    (function () {
-        const monthNames = [
-            'styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec',
-            'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'
-        ];
+    function hideMessage(element) {
+        if (!element) return;
+        element.textContent = '';
+        element.classList.add('hidden');
+    }
 
-        function padNumber(value) {
-            return String(value).padStart(2, '0');
-        }
+    function showMessage(element, message) {
+        if (!element) return;
+        element.textContent = message;
+        element.classList.remove('hidden');
+    }
 
-        function dateIso(date) {
-            return date.getFullYear() + '-' + padNumber(date.getMonth() + 1) + '-' + padNumber(date.getDate());
-        }
+    const monthNames = [
+        'styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec',
+        'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'
+    ];
 
-        function dateLabel(date) {
-            return padNumber(date.getDate()) + '.' + padNumber(date.getMonth() + 1) + '.' + date.getFullYear();
-        }
+    function padNumber(value) {
+        return String(value).padStart(2, '0');
+    }
 
-        function syncPickerDisplay(field) {
-            const display = field.querySelector('[data-picker-value]');
+    function dateIso(date) {
+        return date.getFullYear() + '-' + padNumber(date.getMonth() + 1) + '-' + padNumber(date.getDate());
+    }
 
-            if (!display) return;
+    function dateLabel(date) {
+        return padNumber(date.getDate()) + '.' + padNumber(date.getMonth() + 1) + '.' + date.getFullYear();
+    }
 
-            const placeholder = display.dataset.placeholder || '';
+    function syncPickerDisplay(field) {
+        const display = field.querySelector('[data-picker-value]');
 
-            if (field.hasAttribute('data-date-picker')) {
-                const input = field.querySelector('input[type="hidden"]');
+        if (!display) return;
 
-                if (input && input.value !== '') {
-                    const selected = new Date(input.value + 'T00:00:00');
+        const placeholder = display.dataset.placeholder || '';
 
-                    if (!Number.isNaN(selected.getTime())) {
-                        display.textContent = dateLabel(selected);
-                        display.classList.remove('text-zinc-400', 'dark:text-zinc-500');
-                        return;
-                    }
-                }
+        if (field.hasAttribute('data-date-picker')) {
+            const input = field.querySelector('input[type="hidden"]');
 
-                display.textContent = placeholder;
-                display.classList.add('text-zinc-400', 'dark:text-zinc-500');
-                return;
-            }
+            if (input && input.value !== '') {
+                const selected = new Date(input.value + 'T00:00:00');
 
-            const checked = field.querySelector('input[type="radio"]:checked');
-
-            if (!checked) {
-                display.textContent = placeholder;
-                display.classList.add('text-zinc-400', 'dark:text-zinc-500');
-                return;
-            }
-
-            const optionLabel = checked.closest('label');
-            const optionText = optionLabel ? optionLabel.querySelector('span') : null;
-            display.textContent = optionText ? optionText.textContent.trim() : checked.value;
-            display.classList.remove('text-zinc-400', 'dark:text-zinc-500');
-        }
-
-        function resetPickers(form) {
-            if (!form) return;
-
-            for (const field of form.querySelectorAll('[data-picker-field]')) {
-                syncPickerDisplay(field);
-
-                if (typeof field.resetDatePicker === 'function') {
-                    field.resetDatePicker();
+                if (!Number.isNaN(selected.getTime())) {
+                    display.textContent = dateLabel(selected);
+                    display.classList.remove('text-zinc-400', 'dark:text-zinc-500');
+                    return;
                 }
             }
+
+            display.textContent = placeholder;
+            display.classList.add('text-zinc-400', 'dark:text-zinc-500');
+            return;
         }
 
-        window.panelResetPickers = resetPickers;
+        const checked = field.querySelector('input[type="radio"]:checked');
 
-        for (const field of document.querySelectorAll('[data-picker-field]')) {
-            for (const radio of field.querySelectorAll('input[type="radio"]')) {
-                radio.addEventListener('change', function () {
-                    syncPickerDisplay(field);
-                });
-            }
+        if (!checked) {
+            display.textContent = placeholder;
+            display.classList.add('text-zinc-400', 'dark:text-zinc-500');
+            return;
+        }
 
+        const optionLabel = checked.closest('label');
+        const optionText = optionLabel ? optionLabel.querySelector('span') : null;
+        display.textContent = optionText ? optionText.textContent.trim() : checked.value;
+        display.classList.remove('text-zinc-400', 'dark:text-zinc-500');
+    }
+
+    function resetPickers(form) {
+        if (!form) return;
+
+        for (const field of form.querySelectorAll('[data-picker-field]')) {
             syncPickerDisplay(field);
+
+            if (typeof field.resetDatePicker === 'function') {
+                field.resetDatePicker();
+            }
         }
+    }
+
+    for (const field of document.querySelectorAll('[data-picker-field]')) {
+        for (const radio of field.querySelectorAll('input[type="radio"]')) {
+            radio.addEventListener('change', function () {
+                syncPickerDisplay(field);
+            });
+        }
+
+        syncPickerDisplay(field);
+    }
 
         function attachDatePicker(field) {
             const input = field.querySelector('input[type="hidden"]');
@@ -208,9 +215,8 @@
         for (const field of document.querySelectorAll('[data-date-picker]')) {
             attachDatePicker(field);
         }
-    })();
 
-    (function () {
+    {
         const drawer = document.getElementById('schedule-drawer');
         const form = document.getElementById('schedule-form');
         const formError = document.getElementById('schedule-form-error');
@@ -223,18 +229,6 @@
             czas_zakonczenia: document.getElementById('schedule-error-czas_zakonczenia')
         };
         let busy = false;
-
-        function hideMessage(element) {
-            if (!element) return;
-            element.textContent = '';
-            element.classList.add('hidden');
-        }
-
-        function showMessage(element, message) {
-            if (!element) return;
-            element.textContent = message;
-            element.classList.remove('hidden');
-        }
 
         function clearFormMessages() {
             hideMessage(formError);
@@ -261,22 +255,8 @@
             return shown;
         }
 
-        async function send(method, payload) {
-            const response = await fetch(scheduleApi, {
-                method: method,
-                credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-                body: JSON.stringify(payload)
-            });
-            let data = {};
-
-            try {
-                data = await response.json();
-            } catch {
-                data = {};
-            }
-
-            return { response: response, data: data };
+        function send(method, payload) {
+            return window.panelFetchJson(scheduleApi, method, payload);
         }
 
         function showRequestError(data) {
@@ -289,10 +269,7 @@
             if (!form) return;
 
             form.reset();
-
-            if (window.panelResetPickers) {
-                window.panelResetPickers(form);
-            }
+            resetPickers(form);
 
             if (daySelect) {
                 daySelect.value = String(defaultDay);
@@ -443,9 +420,9 @@
                 }
             });
         });
-    })();
+    }
 
-    (function () {
+    {
         const drawer = document.getElementById('absence-drawer');
         const form = document.getElementById('absence-form');
         const formError = document.getElementById('absence-form-error');
@@ -462,18 +439,6 @@
             powod: document.getElementById('absence-error-powod')
         };
         let busy = false;
-
-        function hideMessage(element) {
-            if (!element) return;
-            element.textContent = '';
-            element.classList.add('hidden');
-        }
-
-        function showMessage(element, message) {
-            if (!element) return;
-            element.textContent = message;
-            element.classList.remove('hidden');
-        }
 
         function clearFormMessages() {
             hideMessage(formError);
@@ -543,11 +508,7 @@
             if (!form) return;
 
             form.reset();
-
-            if (window.panelResetPickers) {
-                window.panelResetPickers(form);
-            }
-
+            resetPickers(form);
             syncCustomReason();
             clearFormMessages();
         }
@@ -556,22 +517,8 @@
             drawer.addEventListener('panel:drawer-close', resetAbsenceForm);
         }
 
-        async function send(method, payload) {
-            const response = await fetch(absencesApi, {
-                method: method,
-                credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-                body: JSON.stringify(payload)
-            });
-            let data = {};
-
-            try {
-                data = await response.json();
-            } catch {
-                data = {};
-            }
-
-            return { response: response, data: data };
+        function send(method, payload) {
+            return window.panelFetchJson(absencesApi, method, payload);
         }
 
         if (form) {
@@ -693,5 +640,5 @@
                 }
             });
         });
-    })();
+    }
 })();

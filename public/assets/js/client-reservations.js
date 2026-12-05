@@ -12,8 +12,6 @@
 
     const apiUrl = section.dataset.api || '';
     const loginUrl = section.dataset.loginUrl || '/login';
-    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-    const csrfToken = csrfMeta ? csrfMeta.content : '';
     const generalError = document.getElementById('client-reservations-error');
     let busy = false;
 
@@ -31,22 +29,8 @@
         generalError.classList.remove('hidden');
     }
 
-    async function cancelReservation(id) {
-        const response = await fetch(apiUrl, {
-            method: 'PATCH',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-            body: JSON.stringify({ id: id })
-        });
-        let data = {};
-
-        try {
-            data = await response.json();
-        } catch {
-            data = {};
-        }
-
-        return { response: response, data: data };
+    function cancelReservation(id) {
+        return window.panelFetchJson(apiUrl, 'PATCH', { id: id });
     }
 
     document.querySelectorAll('[data-client-cancel]').forEach(function (button) {

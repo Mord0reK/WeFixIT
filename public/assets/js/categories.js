@@ -207,22 +207,8 @@
         }
     }
 
-    async function sendCategoryRequest(method, payload) {
-        const response = await fetch(categoryApi, {
-            method: method,
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-            body: JSON.stringify(payload)
-        });
-        let data = {};
-
-        try {
-            data = await response.json();
-        } catch {
-            data = {};
-        }
-
-        return { response: response, data: data };
+    function sendCategoryRequest(method, payload) {
+        return window.panelFetchJson(categoryApi, method, payload);
     }
 
     categoryForm.addEventListener('submit', async function (event) {

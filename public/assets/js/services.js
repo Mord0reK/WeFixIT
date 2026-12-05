@@ -276,22 +276,8 @@
         }
     }
 
-    async function sendServiceRequest(method, payload) {
-        const response = await fetch(serviceApi, {
-            method: method,
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-            body: JSON.stringify(payload)
-        });
-        let data = {};
-
-        try {
-            data = await response.json();
-        } catch {
-            data = {};
-        }
-
-        return { response: response, data: data };
+    function sendServiceRequest(method, payload) {
+        return window.panelFetchJson(serviceApi, method, payload);
     }
 
     serviceForm.addEventListener('submit', async function (event) {

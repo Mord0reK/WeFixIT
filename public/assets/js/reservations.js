@@ -256,22 +256,8 @@
 
     if (list === null) return;
 
-    async function sendStatus(id, status) {
-        const response = await fetch(reservationsApi, {
-            method: 'PATCH',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-            body: JSON.stringify({ id: id, status: status })
-        });
-        let data = {};
-
-        try {
-            data = await response.json();
-        } catch {
-            data = {};
-        }
-
-        return { response: response, data: data };
+    function sendStatus(id, status) {
+        return window.panelFetchJson(reservationsApi, 'PATCH', { id: id, status: status });
     }
 
     // Delegacja na tabeli: wiersze są przebudowywane po każdym odświeżeniu.

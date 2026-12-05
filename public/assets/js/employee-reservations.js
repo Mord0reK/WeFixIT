@@ -11,8 +11,6 @@
 
     const apiUrl = section.dataset.api || '';
     const loginUrl = section.dataset.loginUrl || '/login';
-    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-    const csrfToken = csrfMeta ? csrfMeta.content : '';
     const generalError = document.getElementById('employee-reservations-error');
     let busy = false;
 
@@ -30,22 +28,8 @@
         generalError.classList.remove('hidden');
     }
 
-    async function sendStatus(id, status) {
-        const response = await fetch(apiUrl, {
-            method: 'PATCH',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-            body: JSON.stringify({ id: id, status: status })
-        });
-        let data = {};
-
-        try {
-            data = await response.json();
-        } catch {
-            data = {};
-        }
-
-        return { response: response, data: data };
+    function sendStatus(id, status) {
+        return window.panelFetchJson(apiUrl, 'PATCH', { id: id, status: status });
     }
 
     document.querySelectorAll('[data-employee-status]').forEach(function (button) {
@@ -113,6 +97,15 @@
 
                 if (result.response.status === 404) {
                     showError('Ta rezerwacja nie istnieje.');
+                    return;
+                }
+
+                if (result.response.status === 409) {
+                    showError(
+                        typeof result.data.error === 'string' && result.data.error !== ''
+                            ? result.data.error
+                            : 'Termin rezerwacji jest już zajęty.'
+                    );
                     return;
                 }
 
