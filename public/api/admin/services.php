@@ -45,18 +45,11 @@ if ($method === 'GET') {
     json_response(200, [
         'success' => true,
         'uslugi' => $result['items'],
-        'paginacja' => [
-            'strona' => $result['page'],
-            'rozmiar' => $result['size'],
-            'stron' => $result['pages'],
-            'razem' => $result['total'],
-        ],
+        'paginacja' => pagination_meta($result),
     ]);
 }
 
-if (!csrf_verify(csrf_token_from_request())) {
-    json_response(403, ['error' => 'Sesja formularza wygasła. Odśwież stronę i spróbuj ponownie.']);
-}
+csrf_require_header();
 
 $data = json_read_body();
 $actorId = (int) $user['id'];

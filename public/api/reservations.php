@@ -23,9 +23,7 @@ if (!in_array(($user['rola'] ?? ''), ['klient', 'admin'], true)) {
     json_response(403, ['error' => 'Brak uprawnień do utworzenia rezerwacji.']);
 }
 
-if (!csrf_verify(csrf_token_from_request())) {
-    json_response(403, ['error' => 'Sesja formularza wygasła. Odśwież stronę i spróbuj ponownie.']);
-}
+csrf_require_header();
 
 $data = json_read_body();
 $result = reservation_create((int) $user['id'], $data);

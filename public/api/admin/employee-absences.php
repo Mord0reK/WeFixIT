@@ -28,9 +28,7 @@ if (($user['rola'] ?? '') !== 'admin') {
     json_response(403, ['error' => 'Brak uprawnień do zarządzania nieobecnościami pracownika.']);
 }
 
-if (!csrf_verify(csrf_token_from_request())) {
-    json_response(403, ['error' => 'Sesja formularza wygasła. Odśwież stronę i spróbuj ponownie.']);
-}
+csrf_require_header();
 
 $data = json_read_body();
 $actorId = (int) $user['id'];

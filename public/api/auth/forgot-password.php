@@ -33,9 +33,7 @@ if (!session_start_secure()) {
     json_response(500, ['error' => 'Nie udało się wysłać linku. Wystąpił problem z serwerem.']);
 }
 
-if (!csrf_verify(csrf_token_from_request())) {
-    json_response(403, ['error' => 'Sesja formularza wygasła. Odśwież stronę i spróbuj ponownie.']);
-}
+csrf_require_header();
 
 // Zamiana danych JSON na obiekt stdClass
 try {
