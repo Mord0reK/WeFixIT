@@ -16,36 +16,16 @@ require_once __DIR__ . '/pagination.php';
 const KATEGORIA_NAME_TAKEN_ERROR = 'Kategoria o tej nazwie już istnieje.';
 const KATEGORIA_HAS_SERVICES_ERROR = 'Kategoria ma przypisane usługi. Zamiast usuwać, dezaktywuj ją.';
 
-function kategorie_db(): ?PDO
-{
-    $pdo = $GLOBALS['pdo'] ?? null;
-
-    if (!$pdo instanceof PDO) {
-        error_log('Brak połączenia z bazą w module kategorii.');
-        return null;
-    }
-
-    return $pdo;
-}
-
 // Status filtru pochodzi wyłącznie z allowlisty, nigdy z dowolnego stringa klienta.
 function kategoria_filter_status(mixed $value): string
 {
-    $allowed = ['all', 'active', 'inactive'];
-
-    return is_string($value) && in_array($value, $allowed, true) ? $value : 'all';
+    return pagination_status_filter($value);
 }
 
 // Pola tekstowe przycinamy; brak wartości traktujemy jak pusty string.
 function kategoria_field(array $data, string $field): string
 {
-    $value = $data[$field] ?? null;
-
-    if (!is_string($value)) {
-        return '';
-    }
-
-    return trim($value);
+    return pagination_text_field($data, $field);
 }
 
 // Walidacja nazwy nie rzuca wyjątków; problem z bazą też trafia do mapy błędów pola.
@@ -65,7 +45,7 @@ function kategoria_name_errors(mixed $nazwa, ?int $ignoreId = null): array
         return ['nazwa' => 'Nazwa kategorii może mieć maksymalnie 100 znaków.'];
     }
 
-    $pdo = kategorie_db();
+    $pdo = app_db('kategorii');
 
     if ($pdo === null) {
         return ['nazwa' => 'Nie udało się sprawdzić nazwy kategorii.'];
@@ -153,7 +133,7 @@ function kategoria_list_row(array $row): array
 // Lista wszystkich kategorii wraz z liczbą przypisanych usług, także nieaktywnych.
 function kategorie_list(): ?array
 {
-    $pdo = kategorie_db();
+    $pdo = app_db('kategorii');
 
     if ($pdo === null) {
         return null;
@@ -190,7 +170,7 @@ function kategorie_list_paginated(
     string $status = 'all'
 ): ?array
 {
-    $pdo = kategorie_db();
+    $pdo = app_db('kategorii');
 
     if ($pdo === null) {
         return null;
@@ -261,7 +241,7 @@ function kategorie_list_paginated(
 
 function kategoria_find_by_id(int $id): ?array
 {
-    $pdo = kategorie_db();
+    $pdo = app_db('kategorii');
 
     if ($id <= 0 || $pdo === null) {
         return null;
@@ -296,7 +276,7 @@ function kategoria_find_by_id(int $id): ?array
 // Nowa kategoria zawsze startuje jako aktywna.
 function kategoria_create(array $data): int
 {
-    $pdo = kategorie_db();
+    $pdo = app_db('kategorii');
 
     if ($pdo === null) {
         throw new RuntimeException('Brak połączenia z bazą.');
@@ -320,7 +300,7 @@ function kategoria_create(array $data): int
 // Aktualizuje nazwę, opis i flagę aktywności w jednym zapisie.
 function kategoria_update(int $id, array $data): bool
 {
-    $pdo = kategorie_db();
+    $pdo = app_db('kategorii');
 
     if ($id <= 0 || $pdo === null) {
         return false;
@@ -351,7 +331,7 @@ function kategoria_update(int $id, array $data): bool
 
 function kategoria_set_active(int $id, bool $active): bool
 {
-    $pdo = kategorie_db();
+    $pdo = app_db('kategorii');
 
     if ($id <= 0 || $pdo === null) {
         return false;
@@ -374,7 +354,7 @@ function kategoria_set_active(int $id, bool $active): bool
 // Sprawdzenie przed DELETE daje czytelny komunikat; wyścig rozstrzyga klucz obcy.
 function kategoria_has_services(int $id): ?bool
 {
-    $pdo = kategorie_db();
+    $pdo = app_db('kategorii');
 
     if ($id <= 0 || $pdo === null) {
         return null;
@@ -395,7 +375,7 @@ function kategoria_has_services(int $id): ?bool
 // PDOException z kodem 23000 oznacza naruszenie klucza obcego przy wyścigu.
 function kategoria_delete(int $id): bool
 {
-    $pdo = kategorie_db();
+    $pdo = app_db('kategorii');
 
     if ($id <= 0 || $pdo === null) {
         return false;

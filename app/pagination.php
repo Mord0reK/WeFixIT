@@ -16,34 +16,74 @@ declare(strict_types=1);
 const PAGINATION_PAGE_SIZES = [1, 2, 10, 25, 50, 100];
 const PAGINATION_DEFAULT_SIZE = 25;
 
-function pagination_size(mixed $value): int
+function pagination_positive_int(mixed $value): ?int
 {
     if (is_int($value)) {
-        $size = $value;
-    } elseif (is_string($value) && $value !== '' && ctype_digit($value)) {
-        $size = (int) $value;
-    } else {
-        return PAGINATION_DEFAULT_SIZE;
+        return $value > 0 ? $value : null;
     }
 
-    return in_array($size, PAGINATION_PAGE_SIZES, true)
+    if (is_string($value) && $value !== '' && ctype_digit($value)) {
+        $parsed = (int) $value;
+
+        return $parsed > 0 ? $parsed : null;
+    }
+
+    return null;
+}
+
+function pagination_status_filter(mixed $value): string
+{
+    $allowed = ['all', 'active', 'inactive'];
+
+    return is_string($value) && in_array($value, $allowed, true) ? $value : 'all';
+}
+
+// Pełny zapis YYYY-MM-DD i data rzeczywista (np. bez 2026-02-30).
+function pagination_date_value(mixed $value): ?string
+{
+    if (!is_string($value)) {
+        return null;
+    }
+
+    $value = trim($value);
+
+    if (preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value) !== 1) {
+        return null;
+    }
+
+    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+
+    if ($date === false || $date->format('Y-m-d') !== $value) {
+        return null;
+    }
+
+    return $value;
+}
+
+// Zwraca wartość pola tekstowego jako string; dla brakujących lub innych typów zwraca pusty string.
+function pagination_text_field(array $data, string $field, bool $trim = true): string
+{
+    $value = $data[$field] ?? null;
+
+    if (!is_string($value)) {
+        return '';
+    }
+
+    return $trim ? trim($value) : $value;
+}
+
+function pagination_size(mixed $value): int
+{
+    $size = pagination_positive_int($value);
+
+    return $size !== null && in_array($size, PAGINATION_PAGE_SIZES, true)
         ? $size
         : PAGINATION_DEFAULT_SIZE;
 }
 
 function pagination_page(mixed $value): int
 {
-    if (is_int($value)) {
-        return $value >= 1 ? $value : 1;
-    }
-
-    if (is_string($value) && $value !== '' && ctype_digit($value)) {
-        $page = (int) $value;
-
-        return $page >= 1 ? $page : 1;
-    }
-
-    return 1;
+    return pagination_positive_int($value) ?? 1;
 }
 
 function pagination_offset(int $page, int $size): int
@@ -104,3 +144,15 @@ function pagination_limit_sql(int $size, int $offset): string
 
     return 'LIMIT ' . $size . ' OFFSET ' . $offset;
 }
+
+// Mapuje wynik *_list_paginated() na jednolity blok 'paginacja' w odpowiedzi JSON.
+function pagination_meta(array $result): array
+{
+    return [
+        'strona' => $result['page'],
+        'rozmiar' => $result['size'],
+        'stron' => $result['pages'],
+        'razem' => $result['total'],
+    ];
+}
+

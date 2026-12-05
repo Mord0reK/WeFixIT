@@ -12,31 +12,9 @@ require_once __DIR__ . '/../public/config.php';
 require_once __DIR__ . '/availability.php';
 require_once __DIR__ . '/rezerwacje.php';
 
-function rezerwacje_klienta_db(): ?PDO
-{
-    $pdo = $GLOBALS['pdo'] ?? null;
-
-    if (!$pdo instanceof PDO) {
-        error_log('Brak połączenia z bazą w module rezerwacji klienta.');
-        return null;
-    }
-
-    return $pdo;
-}
-
 function reservation_id_value(mixed $value): ?int
 {
-    if (is_int($value)) {
-        return $value > 0 ? $value : null;
-    }
-
-    if (is_string($value) && $value !== '' && ctype_digit($value)) {
-        $id = (int) $value;
-
-        return $id > 0 ? $id : null;
-    }
-
-    return null;
+    return pagination_positive_int($value);
 }
 
 function reservation_date_value(mixed $value): ?string
@@ -104,7 +82,7 @@ function reservation_field_errors(array $data): array
 
 function reservation_pair_check(int $employeeId, int $serviceId): array
 {
-    $pdo = rezerwacje_klienta_db();
+    $pdo = app_db('rezerwacji klienta');
 
     if ($employeeId <= 0 || $serviceId <= 0 || $pdo === null) {
         return ['status' => 'error'];
@@ -173,7 +151,7 @@ function reservation_pair_check(int $employeeId, int $serviceId): array
 
 function reservation_form_services(): ?array
 {
-    $pdo = rezerwacje_klienta_db();
+    $pdo = app_db('rezerwacji klienta');
 
     if ($pdo === null) {
         return null;
@@ -263,7 +241,7 @@ function reservation_create(int $userId, array $data): array
         return ['status' => 'invalid', 'errors' => reservation_field_errors($data)];
     }
 
-    $pdo = rezerwacje_klienta_db();
+    $pdo = app_db('rezerwacji klienta');
 
     if ($userId <= 0 || $pdo === null) {
         return ['status' => 'error'];
@@ -437,7 +415,7 @@ function reservation_create(int $userId, array $data): array
 */
 function reservation_client_list(int $userId): ?array
 {
-    $pdo = rezerwacje_klienta_db();
+    $pdo = app_db('rezerwacji klienta');
 
     if ($userId <= 0 || $pdo === null) {
         return null;
@@ -514,7 +492,7 @@ function reservation_client_row(array $row): array
 */
 function reservation_client_cancel(int $userId, int $reservationId): array
 {
-    $pdo = rezerwacje_klienta_db();
+    $pdo = app_db('rezerwacji klienta');
 
     if ($userId <= 0 || $reservationId <= 0 || $pdo === null) {
         return ['status' => 'error'];

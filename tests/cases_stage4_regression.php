@@ -314,7 +314,8 @@ test('240. zdarzenia dla tej samej rezerwacji są zwracane w kolejności chronol
     assert_status(200, $cancel, 'Anulowanie przez klienta powinno dać 200');
 
     $GLOBALS['pdo'] = test_db();
-    $events = reservation_history($reservation['id']);
+    $batch = reservation_history_batch([$reservation['id']]);
+    $events = is_array($batch) ? ($batch[$reservation['id']] ?? []) : null;
 
     assert_true(is_array($events), 'Historia rezerwacji powinna być tablicą');
     assert_same(3, count($events), 'Rezerwacja powinna mieć 3 zdarzenia w historii');

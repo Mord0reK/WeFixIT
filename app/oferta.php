@@ -12,18 +12,6 @@ declare(strict_types=1);
 require_once __DIR__ . '/../public/config.php';
 require_once __DIR__ . '/pagination.php';
 
-function oferta_db(): ?PDO
-{
-    $pdo = $GLOBALS['pdo'] ?? null;
-
-    if (!$pdo instanceof PDO) {
-        error_log('Brak połączenia z bazą w module oferty.');
-        return null;
-    }
-
-    return $pdo;
-}
-
 // Filtr kategorii: 0 oznacza brak filtra, a błędna wartość nie może wywołać błędu.
 function oferta_category_filter(mixed $value): int
 {
@@ -38,22 +26,12 @@ function oferta_available_only_filter(mixed $value): bool
 
 function oferta_id_value(mixed $value): ?int
 {
-    if (is_int($value)) {
-        return $value > 0 ? $value : null;
-    }
-
-    if (is_string($value) && $value !== '' && ctype_digit($value)) {
-        $id = (int) $value;
-
-        return $id > 0 ? $id : null;
-    }
-
-    return null;
+    return pagination_positive_int($value);
 }
 
 function oferta_kategorie(): ?array
 {
-    $pdo = oferta_db();
+    $pdo = app_db('oferty');
 
     if ($pdo === null) {
         return null;
@@ -128,7 +106,7 @@ function oferta_service_row(array $row): array
 
 function oferta_uslugi(int $categoryId = 0, string $search = '', bool $onlyAvailable = false): ?array
 {
-    $pdo = oferta_db();
+    $pdo = app_db('oferty');
 
     if ($pdo === null) {
         return null;
@@ -177,7 +155,7 @@ function oferta_uslugi(int $categoryId = 0, string $search = '', bool $onlyAvail
 
 function oferta_usluga_find(int $id): ?array
 {
-    $pdo = oferta_db();
+    $pdo = app_db('oferty');
 
     if ($id <= 0 || $pdo === null) {
         return null;
@@ -201,7 +179,7 @@ function oferta_usluga_find(int $id): ?array
 
 function oferta_pracownicy_uslugi(int $serviceId): ?array
 {
-    $pdo = oferta_db();
+    $pdo = app_db('oferty');
 
     if ($serviceId <= 0 || $pdo === null) {
         return null;

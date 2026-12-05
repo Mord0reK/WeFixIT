@@ -428,3 +428,40 @@ test('232. sekcje dzisiaj, nadchodzące i historia są rozłączne', function ()
         'Żadna rezerwacja nie może wystąpić w więcej niż jednej sekcji'
     );
 });
+
+test('232b. cofnięcie anulowania na zajęty termin przez pracownika daje 409', function (): void {
+    $first = employee_panel_create_reservation(1, 1, 'Konflikt przywracania 232b');
+    $session = employee_panel_session('tomasz.serwisant@wefixit.pl');
+
+    $cancel = patch_json(
+        $session['cookies'],
+        '/api/employee-reservations.php',
+        ['id' => $first['id'], 'status' => 'anulowana'],
+        $session['csrf']
+    );
+    assert_status(200, $cancel, 'Anulowanie pierwszej rezerwacji powinno się udać');
+
+    $client = employee_panel_client_session('anna.nowak@example.com');
+    $start = (string) $first['start'];
+    $second = post_json(
+        $client['cookies'],
+        '/api/reservations.php',
+        [
+            'pracownik_id' => 1,
+            'usluga_id' => 1,
+            'data' => substr($start, 0, 10),
+            'godzina' => substr($start, 11, 8),
+        ],
+        $client['csrf']
+    );
+    assert_status(201, $second, 'Zajęcie zwolnionego terminu przez innego klienta powinno dać 201');
+
+    $restore = patch_json(
+        $session['cookies'],
+        '/api/employee-reservations.php',
+        ['id' => $first['id'], 'status' => 'oczekujaca'],
+        $session['csrf']
+    );
+    assert_status(409, $restore, 'Przywrócenie anulowanej rezerwacji na zajęty termin powinno zwrócić 409');
+});
+

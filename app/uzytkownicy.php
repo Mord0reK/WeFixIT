@@ -26,18 +26,6 @@ const UZYTKOWNIK_SELF_ACTIVE_ERROR = 'Nie możesz dezaktywować własnego konta.
 const UZYTKOWNIK_EMPLOYEE_PROFILE_ROLE_ERROR = 'Konto ma profil pracownika. Najpierw dezaktywuj profil pracownika, aby zmienić rolę na klient.';
 const UZYTKOWNIK_LAST_ADMIN_ERROR = 'Nie można odebrać roli ani dezaktywować ostatniego aktywnego administratora.';
 
-function uzytkownicy_db(): ?PDO
-{
-    $pdo = $GLOBALS['pdo'] ?? null;
-
-    if (!$pdo instanceof PDO) {
-        error_log('Brak połączenia z bazą w module użytkowników.');
-        return null;
-    }
-
-    return $pdo;
-}
-
 // Filtr roli pochodzi wyłącznie z allowlisty; błędna wartość oznacza brak filtra.
 function uzytkownik_role_filter(mixed $value): string
 {
@@ -47,9 +35,7 @@ function uzytkownik_role_filter(mixed $value): string
 // Filtr statusu ma własną allowlistę; błędna wartość wraca do pokazania wszystkich.
 function uzytkownik_status_filter(mixed $value): string
 {
-    return is_string($value) && in_array($value, UZYTKOWNIK_STATUS_FILTERS, true)
-        ? $value
-        : 'all';
+    return pagination_status_filter($value);
 }
 
 function uzytkownik_role_value(mixed $value): ?string
@@ -133,7 +119,7 @@ function uzytkownik_list_select_sql(): string
 
 function uzytkownicy_list(string $role = '', string $status = 'all', string $search = ''): ?array
 {
-    $pdo = uzytkownicy_db();
+    $pdo = app_db('użytkowników');
 
     if ($pdo === null) {
         return null;
@@ -176,7 +162,7 @@ function uzytkownicy_list_paginated(
     int $size = 25
 ): ?array
 {
-    $pdo = uzytkownicy_db();
+    $pdo = app_db('użytkowników');
 
     if ($pdo === null) {
         return null;
@@ -231,7 +217,7 @@ function uzytkownicy_list_paginated(
 
 function uzytkownik_find_by_id(int $id): ?array
 {
-    $pdo = uzytkownicy_db();
+    $pdo = app_db('użytkowników');
 
     if ($id <= 0 || $pdo === null) {
         return null;
@@ -300,7 +286,7 @@ function uzytkownik_change_errors(array $data): array
 */
 function uzytkownik_update(int $targetId, array $data, int $actorId): array
 {
-    $pdo = uzytkownicy_db();
+    $pdo = app_db('użytkowników');
     $hasRole = array_key_exists('rola', $data);
     $hasActive = array_key_exists('aktywny', $data);
     $newRole = $hasRole ? uzytkownik_role_value($data['rola']) : null;

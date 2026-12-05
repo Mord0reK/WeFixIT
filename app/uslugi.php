@@ -16,67 +16,27 @@ require_once __DIR__ . '/pagination.php';
 const USLUGA_NAME_TAKEN_ERROR = 'Usługa o tej nazwie już istnieje w tej kategorii.';
 const USLUGA_HAS_DEPENDENCIES_ERROR = 'Usługa ma przypisanych pracowników lub rezerwacje. Zamiast usuwać, dezaktywuj ją.';
 
-function uslugi_db(): ?PDO
-{
-    $pdo = $GLOBALS['pdo'] ?? null;
-
-    if (!$pdo instanceof PDO) {
-        error_log('Brak połączenia z bazą w module usług.');
-        return null;
-    }
-
-    return $pdo;
-}
-
 // Pola tekstowe przycinamy; brak wartości traktujemy jak pusty string.
 function usluga_field(array $data, string $field): string
 {
-    $value = $data[$field] ?? null;
-
-    if (!is_string($value)) {
-        return '';
-    }
-
-    return trim($value);
+    return pagination_text_field($data, $field);
 }
 
 // Filtr kategorii: 0 oznacza wszystkie kategorie, a błędna wartość nie może wywołać błędu.
 function usluga_filter_category_id(mixed $value): int
 {
-    if (is_int($value)) {
-        return $value > 0 ? $value : 0;
-    }
-
-    if (is_string($value) && $value !== '' && ctype_digit($value)) {
-        $categoryId = (int) $value;
-
-        return $categoryId > 0 ? $categoryId : 0;
-    }
-
-    return 0;
+    return pagination_positive_int($value) ?? 0;
 }
 
 // Status filtru pochodzi wyłącznie z allowlisty, nigdy z dowolnego stringa klienta.
 function usluga_filter_status(mixed $value): string
 {
-    $allowed = ['all', 'active', 'inactive'];
-
-    return is_string($value) && in_array($value, $allowed, true) ? $value : 'all';
+    return pagination_status_filter($value);
 }
 
 function usluga_category_id_value(mixed $value): ?int
 {
-    if (is_int($value)) {
-        return $value > 0 ? $value : null;
-    }
-
-    if (is_string($value) && $value !== '' && ctype_digit($value)) {
-        $categoryId = (int) $value;
-
-        return $categoryId > 0 ? $categoryId : null;
-    }
-
-    return null;
+    return pagination_positive_int($value);
 }
 
 function usluga_duration_value(mixed $value): ?int
@@ -183,7 +143,7 @@ function usluga_name_errors(mixed $name, int $categoryId, ?int $ignoreId = null)
         return $errors;
     }
 
-    $pdo = uslugi_db();
+    $pdo = app_db('usług');
 
     if ($pdo === null) {
         return ['nazwa' => 'Nie udało się sprawdzić nazwy usługi.'];
@@ -243,7 +203,7 @@ function usluga_category_errors(mixed $value, bool $requireActive = true): array
         return ['kategoria_id' => 'Wybierz kategorię usługi.'];
     }
 
-    $pdo = uslugi_db();
+    $pdo = app_db('usług');
 
     if ($pdo === null) {
         return ['kategoria_id' => 'Nie udało się sprawdzić kategorii usługi.'];
@@ -368,7 +328,7 @@ function usluga_list_row(array $row): array
 // Lista usług z nazwą kategorii i licznikami przypisań pracowników.
 function uslugi_list(int $categoryId = 0, string $status = 'all'): ?array
 {
-    $pdo = uslugi_db();
+    $pdo = app_db('usług');
 
     if ($pdo === null) {
         return null;
@@ -409,7 +369,7 @@ function uslugi_list_paginated(
     int $size = 25
 ): ?array
 {
-    $pdo = uslugi_db();
+    $pdo = app_db('usług');
 
     if ($pdo === null) {
         return null;
@@ -464,7 +424,7 @@ function uslugi_list_paginated(
 
 function usluga_find_by_id(int $id): ?array
 {
-    $pdo = uslugi_db();
+    $pdo = app_db('usług');
 
     if ($id <= 0 || $pdo === null) {
         return null;
@@ -514,7 +474,7 @@ function usluga_find_by_id(int $id): ?array
 // Nowa usługa zawsze startuje jako aktywna.
 function usluga_create(array $data): int
 {
-    $pdo = uslugi_db();
+    $pdo = app_db('usług');
 
     if ($pdo === null) {
         throw new RuntimeException('Brak połączenia z bazą.');
@@ -549,7 +509,7 @@ function usluga_create(array $data): int
 // Aktualizuje wszystkie edytowalne pola usługi w jednym zapisie.
 function usluga_update(int $id, array $data): bool
 {
-    $pdo = uslugi_db();
+    $pdo = app_db('usług');
 
     if ($id <= 0 || $pdo === null) {
         return false;
@@ -592,7 +552,7 @@ function usluga_update(int $id, array $data): bool
 
 function usluga_set_active(int $id, bool $active): bool
 {
-    $pdo = uslugi_db();
+    $pdo = app_db('usług');
 
     if ($id <= 0 || $pdo === null) {
         return false;
@@ -615,7 +575,7 @@ function usluga_set_active(int $id, bool $active): bool
 // Przypisania pracowników i rezerwacje blokują usunięcie niezależnie od flagi aktywne.
 function usluga_has_dependencies(int $id): ?bool
 {
-    $pdo = uslugi_db();
+    $pdo = app_db('usług');
 
     if ($id <= 0 || $pdo === null) {
         return null;
@@ -640,7 +600,7 @@ function usluga_has_dependencies(int $id): ?bool
 // PDOException z kodem 23000 oznacza naruszenie klucza obcego przy wyścigu.
 function usluga_delete(int $id): bool
 {
-    $pdo = uslugi_db();
+    $pdo = app_db('usług');
 
     if ($id <= 0 || $pdo === null) {
         return false;

@@ -10,30 +10,12 @@ declare(strict_types=1);
     duplikowane.
 */
 require_once __DIR__ . '/../public/config.php';
-
-// Jedno miejsce pobierania połączenia PDO; brak połączenia logujemy bez szczegółów.
-function user_db(): ?PDO
-{
-    $pdo = $GLOBALS['pdo'] ?? null;
-
-    if (!$pdo instanceof PDO) {
-        error_log('Brak połączenia z bazą w module users.');
-        return null;
-    }
-
-    return $pdo;
-}
+require_once __DIR__ . '/pagination.php';
 
 // Zwraca wartość pola tylko gdy jest stringiem; hasła czytamy z $trim = false.
 function user_field(array $data, string $field, bool $trim = true): string
 {
-    $value = $data[$field] ?? null;
-
-    if (!is_string($value)) {
-        return '';
-    }
-
-    return $trim ? trim($value) : $value;
+    return pagination_text_field($data, $field, $trim);
 }
 
 // Imię i nazwisko to nazwy, więc dopuszczamy litery dowolnego alfabetu i separatory.
@@ -102,7 +84,7 @@ function user_password_errors(string $password, string $powtorzenie): array
 
 function user_find_by_id(int $userId): ?array
 {
-    $pdo = user_db();
+    $pdo = app_db('users');
 
     if ($userId <= 0 || $pdo === null) {
         return null;
@@ -128,7 +110,7 @@ function user_find_by_id(int $userId): ?array
 // Wykorzystywane do sprawdzenia zajętości adresu e-mail przed zapisem profilu.
 function user_find_by_email(string $email): ?array
 {
-    $pdo = user_db();
+    $pdo = app_db('users');
 
     if ($pdo === null) {
         return null;
@@ -148,7 +130,7 @@ function user_find_by_email(string $email): ?array
 
 function user_update_profile(int $userId, array $data): bool
 {
-    $pdo = user_db();
+    $pdo = app_db('users');
 
     if ($userId <= 0 || $pdo === null) {
         return false;

@@ -12,6 +12,7 @@ declare(strict_types=1);
     HTTP.
 */
 require_once __DIR__ . '/../public/config.php';
+require_once __DIR__ . '/pagination.php';
 require_once __DIR__ . '/przedzialy.php';
 
 const AVAILABILITY_SLOT_MINUTES = 15;
@@ -20,38 +21,10 @@ const AVAILABILITY_SLOT_MINUTES = 15;
 // odległym w czasie, dla których grafik może się jeszcze zmienić.
 const AVAILABILITY_HORIZON_DAYS = 14;
 
-function availability_db(): ?PDO
-{
-    $pdo = $GLOBALS['pdo'] ?? null;
-
-    if (!$pdo instanceof PDO) {
-        error_log('Brak połączenia z bazą w module dostępności terminów.');
-        return null;
-    }
-
-    return $pdo;
-}
-
 // Pełny zapis YYYY-MM-DD i data rzeczywista, tak samo jak w pozostałych modułach.
 function availability_date_value(mixed $value): ?string
 {
-    if (!is_string($value)) {
-        return null;
-    }
-
-    $value = trim($value);
-
-    if (preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value) !== 1) {
-        return null;
-    }
-
-    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-
-    if ($date === false || $date->format('Y-m-d') !== $value) {
-        return null;
-    }
-
-    return $value;
+    return pagination_date_value($value);
 }
 
 /*
@@ -70,7 +43,7 @@ function availability_interval_is_free(
     string $end,
     bool $rejectPast = true
 ): ?bool {
-    $pdo = availability_db();
+    $pdo = app_db('dostępności terminów');
     $startDate = substr($start, 0, 10);
     $startTime = substr($start, 11, 8);
     $endDate = substr($end, 0, 10);
@@ -231,7 +204,7 @@ function availability_interval_is_free(
 */
 function availability_day(int $employeeId, int $serviceId, string $date): array
 {
-    $pdo = availability_db();
+    $pdo = app_db('dostępności terminów');
     $dateValue = availability_date_value($date);
 
     if ($employeeId <= 0 || $serviceId <= 0 || $dateValue === null || $pdo === null) {

@@ -81,13 +81,7 @@ if ($type === 'rezerwacje') {
         'Utworzono',
         'Zaktualizowano',
     ];
-    $statusLabels = [
-        'oczekujaca' => 'Oczekująca',
-        'potwierdzona' => 'Potwierdzona',
-        'w_trakcie' => 'W trakcie',
-        'zrealizowana' => 'Zrealizowana',
-        'anulowana' => 'Anulowana',
-    ];
+    $statusLabels = array_map(static fn (array $meta): string => $meta['label'], REZERWACJA_STATUS_META);
 } else {
     $role = uzytkownik_role_filter($_GET['rola'] ?? null);
     $status = uzytkownik_status_filter($_GET['status'] ?? null);

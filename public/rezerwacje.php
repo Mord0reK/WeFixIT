@@ -82,20 +82,8 @@ if ($search !== '') {
 
 $exportParams = ['typ' => 'rezerwacje'] + array_diff_key($paginationParams, ['size' => true]);
 $exportUrl = $basePath . '/eksport?' . http_build_query($exportParams);
-$statusLabels = [
-    'oczekujaca' => 'Oczekująca',
-    'potwierdzona' => 'Potwierdzona',
-    'w_trakcie' => 'W trakcie',
-    'zrealizowana' => 'Zrealizowana',
-    'anulowana' => 'Anulowana',
-];
-$statusVariants = [
-    'oczekujaca' => 'warning',
-    'potwierdzona' => 'neutral',
-    'w_trakcie' => 'warning',
-    'zrealizowana' => 'success',
-    'anulowana' => 'danger',
-];
+$statusLabels = array_map(static fn (array $meta): string => $meta['label'], REZERWACJA_STATUS_META);
+$statusVariants = array_map(static fn (array $meta): string => $meta['variant'], REZERWACJA_STATUS_META);
 $targetLabels = [
     'oczekujaca' => 'Cofnij anulowanie',
     'potwierdzona' => 'Potwierdź',

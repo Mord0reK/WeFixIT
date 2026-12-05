@@ -39,13 +39,7 @@ if (is_array($reservations)) {
     }
 }
 
-$statusMeta = [
-    'oczekujaca' => ['label' => 'Oczekująca', 'variant' => 'warning'],
-    'potwierdzona' => ['label' => 'Potwierdzona', 'variant' => 'default'],
-    'w_trakcie' => ['label' => 'W trakcie', 'variant' => 'warning'],
-    'zrealizowana' => ['label' => 'Zrealizowana', 'variant' => 'success'],
-    'anulowana' => ['label' => 'Anulowana', 'variant' => 'danger'],
-];
+$statusMeta = REZERWACJA_STATUS_META;
 
 $targetLabels = [
     'oczekujaca' => 'Cofnij anulowanie',

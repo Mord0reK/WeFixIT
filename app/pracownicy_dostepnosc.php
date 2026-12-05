@@ -14,6 +14,7 @@ declare(strict_types=1);
     jawnej maszyny stanów. Moduł nie zawiera HTML ani logiki HTTP.
 */
 require_once __DIR__ . '/../public/config.php';
+require_once __DIR__ . '/pagination.php';
 
 // Wspólne komunikaty, żeby endpoint i widok nie powielały tych samych tekstów.
 const PRACOWNIK_GRAFIK_DAY_ERROR = 'Dzień tygodnia musi być liczbą całkowitą od 1 do 7.';
@@ -44,18 +45,6 @@ const PRACOWNIK_NIEOBECNOSC_TRANSITIONS = [
     'odrzucona' => [],
     'anulowana' => [],
 ];
-
-function pracownicy_dostepnosc_db(): ?PDO
-{
-    $pdo = $GLOBALS['pdo'] ?? null;
-
-    if (!$pdo instanceof PDO) {
-        error_log('Brak połączenia z bazą w module dostępności pracownika.');
-        return null;
-    }
-
-    return $pdo;
-}
 
 // ---------------------------------------------------------------------------
 // Grafik tygodniowy
@@ -114,7 +103,7 @@ function pracownik_schedule_errors(array $data): array
 // Wszystkie dni 1-7 są zawsze obecne w wyniku, także gdy nie mają wpisów.
 function pracownik_schedule_list(int $employeeId): ?array
 {
-    $pdo = pracownicy_dostepnosc_db();
+    $pdo = app_db('dostępności pracownika');
 
     if ($employeeId <= 0 || $pdo === null) {
         return null;
@@ -157,7 +146,7 @@ function pracownik_schedule_list(int $employeeId): ?array
 
 function pracownik_schedule_find(int $id): ?array
 {
-    $pdo = pracownicy_dostepnosc_db();
+    $pdo = app_db('dostępności pracownika');
 
     if ($id <= 0 || $pdo === null) {
         return null;
@@ -200,7 +189,7 @@ function pracownik_schedule_find(int $id): ?array
 */
 function pracownik_schedule_create(int $employeeId, array $data): array
 {
-    $pdo = pracownicy_dostepnosc_db();
+    $pdo = app_db('dostępności pracownika');
     $day = pracownik_schedule_day_value($data['dzien_tygodnia'] ?? null);
     $start = pracownik_schedule_time_value($data['czas_rozpoczecia'] ?? null);
     $end = pracownik_schedule_time_value($data['czas_zakonczenia'] ?? null);
@@ -310,7 +299,7 @@ function pracownik_schedule_create(int $employeeId, array $data): array
 */
 function pracownik_schedule_set_active(int $employeeId, int $id, bool $active): array
 {
-    $pdo = pracownicy_dostepnosc_db();
+    $pdo = app_db('dostępności pracownika');
 
     if ($employeeId <= 0 || $id <= 0 || $pdo === null) {
         return ['status' => 'error'];
@@ -423,7 +412,7 @@ function pracownik_schedule_set_active(int $employeeId, int $id, bool $active): 
 */
 function pracownik_schedule_delete(int $employeeId, int $id): array
 {
-    $pdo = pracownicy_dostepnosc_db();
+    $pdo = app_db('dostępności pracownika');
 
     if ($employeeId <= 0 || $id <= 0 || $pdo === null) {
         return ['status' => 'error'];
@@ -468,23 +457,7 @@ function pracownik_schedule_delete(int $employeeId, int $id): array
 
 function pracownik_absence_date_value(mixed $value): ?string
 {
-    if (!is_string($value)) {
-        return null;
-    }
-
-    $value = trim($value);
-
-    if (preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value) !== 1) {
-        return null;
-    }
-
-    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-
-    if ($date === false || $date->format('Y-m-d') !== $value) {
-        return null;
-    }
-
-    return $value;
+    return pagination_date_value($value);
 }
 
 function pracownik_absence_type_value(mixed $value): ?string
@@ -515,7 +488,7 @@ function pracownik_absence_overlap_exists(
     ?int $ignoreId = null
 ): ?bool
 {
-    $pdo = pracownicy_dostepnosc_db();
+    $pdo = app_db('dostępności pracownika');
 
     if ($employeeId <= 0 || $pdo === null) {
         return null;
@@ -596,7 +569,7 @@ function pracownik_absence_errors(array $data, int $employeeId = 0): array
 
 function pracownik_absences_list(int $employeeId): ?array
 {
-    $pdo = pracownicy_dostepnosc_db();
+    $pdo = app_db('dostępności pracownika');
 
     if ($employeeId <= 0 || $pdo === null) {
         return null;
@@ -651,7 +624,7 @@ function pracownik_absences_list(int $employeeId): ?array
 
 function pracownik_absence_find(int $id): ?array
 {
-    $pdo = pracownicy_dostepnosc_db();
+    $pdo = app_db('dostępności pracownika');
 
     if ($id <= 0 || $pdo === null) {
         return null;
@@ -697,7 +670,7 @@ function pracownik_absence_find(int $id): ?array
 */
 function pracownik_absence_create(int $employeeId, array $data): array
 {
-    $pdo = pracownicy_dostepnosc_db();
+    $pdo = app_db('dostępności pracownika');
     $from = pracownik_absence_date_value($data['data_od'] ?? null);
     $to = pracownik_absence_date_value($data['data_do'] ?? null);
     $type = pracownik_absence_type_value($data['rodzaj'] ?? null);
@@ -793,7 +766,7 @@ function pracownik_absence_create(int $employeeId, array $data): array
 */
 function pracownik_absence_set_status(int $id, string $targetStatus, int $actorId): array
 {
-    $pdo = pracownicy_dostepnosc_db();
+    $pdo = app_db('dostępności pracownika');
 
     if ($id <= 0 || $actorId <= 0 || $pdo === null) {
         return ['status' => 'error'];
@@ -884,7 +857,7 @@ function pracownik_absence_set_status(int $id, string $targetStatus, int $actorI
 // Liczba rezerwacji w nakładającym się okresie, z pominięciem anulowanych.
 function pracownik_absence_reservation_count(int $employeeId, string $from, string $to): ?int
 {
-    $pdo = pracownicy_dostepnosc_db();
+    $pdo = app_db('dostępności pracownika');
 
     if ($employeeId <= 0 || $pdo === null) {
         return null;

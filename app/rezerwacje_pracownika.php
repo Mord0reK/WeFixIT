@@ -12,21 +12,9 @@ declare(strict_types=1);
 require_once __DIR__ . '/../public/config.php';
 require_once __DIR__ . '/rezerwacje.php';
 
-function rezerwacje_pracownika_db(): ?PDO
-{
-    $pdo = $GLOBALS['pdo'] ?? null;
-
-    if (!$pdo instanceof PDO) {
-        error_log('Brak połączenia z bazą w module rezerwacji pracownika.');
-        return null;
-    }
-
-    return $pdo;
-}
-
 function employee_profile_id(int $userId): ?int
 {
-    $pdo = rezerwacje_pracownika_db();
+    $pdo = app_db('rezerwacji pracownika');
 
     if ($userId <= 0 || $pdo === null) {
         return null;
@@ -98,7 +86,7 @@ function employee_reservation_row(array $row): array
 */
 function employee_reservations(int $employeeId): ?array
 {
-    $pdo = rezerwacje_pracownika_db();
+    $pdo = app_db('rezerwacji pracownika');
 
     if ($employeeId <= 0 || $pdo === null) {
         return null;
@@ -151,117 +139,20 @@ function employee_reservations(int $employeeId): ?array
     ];
 }
 
-function employee_reservation_find(int $employeeId, int $reservationId): ?array
-{
-    $pdo = rezerwacje_pracownika_db();
-
-    if ($employeeId <= 0 || $reservationId <= 0 || $pdo === null) {
-        return null;
-    }
-
-    try {
-        $statement = $pdo->prepare(
-            employee_reservation_select_sql()
-            . ' WHERE r.pracownik_id = :pracownik_id AND r.id = :id LIMIT 1'
-        );
-        $statement->execute([
-            'pracownik_id' => $employeeId,
-            'id' => $reservationId,
-        ]);
-        $row = $statement->fetch(PDO::FETCH_ASSOC);
-    } catch (PDOException $e) {
-        error_log('Nie udało się pobrać rezerwacji pracownika: ' . $e->getMessage());
-        return null;
-    }
-
-    return is_array($row) ? employee_reservation_row($row) : null;
-}
-
 /*
     Pracownik zmienia status wyłącznie własnej rezerwacji. Cudza rezerwacja
     zwraca not_found tak samo jak nieistniejąca, żeby nie ujawniać istnienia
-    rekordów innych pracowników. Status i anulowano zapisujemy w jednej
-    instrukcji UPDATE zgodnie z ograniczeniem chk_rezerwacje_anulowanie.
+    rekordów innych pracowników. Delegujemy do wspólnej funkcji rezerwacja_set_status(),
+    dzięki czemu przywracanie anulowanej rezerwacji sprawdza również konflikty terminu.
 */
 function employee_reservation_set_status(
     int $employeeId,
     int $reservationId,
     string $targetStatus
 ): array {
-    $pdo = rezerwacje_pracownika_db();
-
-    if ($employeeId <= 0 || $reservationId <= 0 || $pdo === null) {
+    if ($employeeId <= 0) {
         return ['status' => 'error'];
     }
 
-    if (rezerwacja_status_value($targetStatus) === null) {
-        return ['status' => 'invalid_transition'];
-    }
-
-    try {
-        $pdo->beginTransaction();
-
-        $statement = $pdo->prepare(
-            'SELECT id, pracownik_id, status_rezerwacji
-             FROM rezerwacje
-             WHERE id = :id
-             FOR UPDATE'
-        );
-        $statement->execute(['id' => $reservationId]);
-        $row = $statement->fetch(PDO::FETCH_ASSOC);
-
-        if (!is_array($row) || (int) $row['pracownik_id'] !== $employeeId) {
-            $pdo->rollBack();
-            return ['status' => 'not_found'];
-        }
-
-        $currentStatus = (string) $row['status_rezerwacji'];
-
-        if (!rezerwacja_transition_allowed($currentStatus, $targetStatus)) {
-            $pdo->rollBack();
-            return ['status' => 'invalid_transition'];
-        }
-
-        if ($targetStatus === 'anulowana') {
-            $statement = $pdo->prepare(
-                'UPDATE rezerwacje
-                 SET status_rezerwacji = :status, anulowano = NOW()
-                 WHERE id = :id'
-            );
-            $statement->execute([
-                'id' => $reservationId,
-                'status' => $targetStatus,
-            ]);
-        } else {
-            $statement = $pdo->prepare(
-                'UPDATE rezerwacje
-                 SET status_rezerwacji = :status, anulowano = NULL
-                 WHERE id = :id'
-            );
-            $statement->execute([
-                'id' => $reservationId,
-                'status' => $targetStatus,
-            ]);
-        }
-
-        $statement = $pdo->prepare('SELECT anulowano FROM rezerwacje WHERE id = :id');
-        $statement->execute(['id' => $reservationId]);
-        $cancelledAt = $statement->fetchColumn();
-        $pdo->commit();
-
-        return [
-            'status' => 'ok',
-            'id' => $reservationId,
-            'poprzedni_status' => $currentStatus,
-            'nowy_status' => $targetStatus,
-            'anulowano' => is_string($cancelledAt) && $cancelledAt !== '' ? $cancelledAt : null,
-        ];
-    } catch (Throwable $e) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
-
-        error_log('Nie udało się zmienić statusu rezerwacji pracownika: ' . $e->getMessage());
-        return ['status' => 'error'];
-    }
+    return rezerwacja_set_status($reservationId, $targetStatus, $employeeId);
 }
