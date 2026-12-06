@@ -4,6 +4,8 @@ System rezerwacji dla serwisu komputerowego. Obsługuje klientów, pracowników 
 
 **Wersja online:** <https://wefixit.dziaslo.dev>
 
+**Dokumentacja:** [docs/](docs/README.md)
+
 ## Spis treści
 
 - [Technologie](#technologie)

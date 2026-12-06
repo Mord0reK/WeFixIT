@@ -35,5 +35,24 @@ services:
       retries: 10
       start_period: 15s
 
+  phpmyadmin:
+    build:
+      context: ..
+      dockerfile: docker/phpmyadmin.Dockerfile
+    profiles: ["tools"]
+    ports:
+      - "127.0.0.1:8081:80"
+    environment:
+      TZ: Europe/Warsaw
+      PMA_HOST: mariadb
+      PMA_PORT: 3306
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    restart: unless-stopped
+    volumes:
+      - pma_sessions:/sessions
+
 volumes:
   db_data:
+  pma_sessions:
