@@ -1,0 +1,25 @@
+Motyw darkwolf do phpMyAdmin — pochodzenie i odtworzenie katalogu
+
+Źródło (oficjalne): https://files.phpmyadmin.net/themes/darkwolf/5.2/darkwolf-5.2.zip
+Wersja: 5.2 (wspiera phpMyAdmin 5.2 — theme.json zawiera "5.2" na liście "supports")
+Autor: SteppenWolf68
+Licencja: zobacz LICENSE w rozpakowanym motywie (motywy phpMyAdmin
+dystrybuowane są na licencji GNU GPL; sprawdź plik w archiwum).
+Suma SHA-256 pobranego zipa: DO UZUPEŁNIENIA PO POBRANIU (komenda poniżej)
+
+Ten katalog (docker/phpmyadmin/themes/darkwolf/, z plikiem theme.json)
+jest budowany razem z obrazem, żeby build był powtarzalny i nie wymagał
+sieci. Motywu nie ściągamy z losowych mirrorów.
+
+Odtworzenie katalogu (wykonać z katalogu głównego repozytorium):
+
+  cd "$(git rev-parse --show-toplevel)"
+  curl -fsSLO https://files.phpmyadmin.net/themes/darkwolf/5.2/darkwolf-5.2.zip
+  sha256sum darkwolf-5.2.zip   # wynik wpisz powyżej
+  rm -rf docker/phpmyadmin/themes/darkwolf
+  mkdir -p docker/phpmyadmin/themes
+  unzip -q darkwolf-5.2.zip -d docker/phpmyadmin/themes
+  rm darkwolf-5.2.zip
+  ls docker/phpmyadmin/themes/darkwolf/theme.json
+
+Nie commituj zipa ani katalogów tymczasowych.
