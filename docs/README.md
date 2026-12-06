@@ -14,7 +14,7 @@ jeśli jakiejś funkcji nie ma w kodzie, dokumentacja wprost to zaznacza.
 | [dokumentacja-aplikacji.md](dokumentacja-aplikacji.md) | oceniający, użytkownik, deweloper | Instrukcja obsługi: przegląd i cel aplikacji, słownik pojęć, model ról oraz ścieżki krok po kroku dla gościa, klienta, pracownika i administratora (z nazwami przycisków i adresami stron). Opis resetu hasła, filtra dostępności, kalendarza, anulowania rezerwacji, zmiany statusu, eksportu CSV i dziennika zdarzeń. Komunikaty błędów, ograniczenia aplikacji i FAQ. |
 | [obiekty-sql.md](obiekty-sql.md) | oceniający, deweloper | Kanoniczny opis widoków, funkcji i wyzwalaczy z `database/database.sql` i `database/database-czysta.sql`: definicja, znaczenie biznesowe, użycie w kodzie PHP, egzekwowane reguły, zachowanie brzegowe oraz pokrywające je testy HTTP. |
 | [uruchomienie-produkcji.md](uruchomienie-produkcji.md) | oceniający (wdrożenie), deweloper | Postawienie aplikacji i bazy z `docker/docker-compose.prod.yml` komenda po komendzie, import `database-czysta.sql` do istniejącego wolumenu, wystawienie phpMyAdmin oraz konfiguracja `MAIL_ENABLED`/`APP_URL`. |
-| [img/](img/) | oceniający | Katalog na zrzuty ekranu. Plik [img/DO-ZROBIENIA.md](img/DO-ZROBIENIA.md) wymienia, które zrzuty trzeba wykonać ręcznie (nie generujemy obrazów). |
+
 
 ## Gdzie szukać czego
 
