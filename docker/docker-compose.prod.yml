@@ -36,9 +36,7 @@ services:
       start_period: 15s
 
   phpmyadmin:
-    build:
-      context: ..
-      dockerfile: docker/phpmyadmin.Dockerfile
+    image: ghcr.io/mord0rek/wefixit-phpmyadmin:${IMAGE_TAG:-latest}
     profiles: ["tools"]
     ports:
       - "127.0.0.1:8081:80"

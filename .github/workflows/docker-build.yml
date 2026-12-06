@@ -19,6 +19,7 @@ concurrency:
 env:
   IMAGE_NAME: ghcr.io/mord0rek/wefixit
   DB_IMAGE_NAME: ghcr.io/mord0rek/wefixit-db
+  PMA_IMAGE_NAME: ghcr.io/mord0rek/wefixit-phpmyadmin
 
 jobs:
   build:
@@ -77,6 +78,17 @@ jobs:
           cache-from: type=gha,scope=wefixit-db-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=wefixit-db-${{ matrix.arch }}
 
+      - name: Build and publish phpMyAdmin image
+        id: pma-build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: docker/phpmyadmin.Dockerfile
+          platforms: ${{ matrix.platform }}
+          outputs: type=image,name=${{ env.PMA_IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=wefixit-pma-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=wefixit-pma-${{ matrix.arch }}
+
       - name: Export image digest
         shell: bash
         run: |
@@ -86,6 +98,8 @@ jobs:
             > "${RUNNER_TEMP}/digests/app-${{ matrix.arch }}"
           echo "${{ env.DB_IMAGE_NAME }}@${{ steps.db-build.outputs.digest }}" \
             > "${RUNNER_TEMP}/digests/db-${{ matrix.arch }}"
+          echo "${{ env.PMA_IMAGE_NAME }}@${{ steps.pma-build.outputs.digest }}" \
+            > "${RUNNER_TEMP}/digests/pma-${{ matrix.arch }}"
 
       - name: Upload image digest
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -138,4 +152,15 @@ jobs:
           mapfile -t digests < <(cat "${RUNNER_TEMP}/digests"/db-*)
           docker buildx imagetools create \
             --tag "${DB_IMAGE_NAME}:${DB_IMAGE_TAG}" \
+            "${digests[@]}"
+
+      - name: Create and push phpMyAdmin multi-platform manifest
+        shell: bash
+        env:
+          PMA_IMAGE_TAG: ${{ inputs.tag || 'latest' }}
+        run: |
+          set -euo pipefail
+          mapfile -t digests < <(cat "${RUNNER_TEMP}/digests"/pma-*)
+          docker buildx imagetools create \
+            --tag "${PMA_IMAGE_NAME}:${PMA_IMAGE_TAG}" \
             "${digests[@]}"

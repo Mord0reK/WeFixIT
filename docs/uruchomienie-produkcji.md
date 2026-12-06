@@ -2,15 +2,13 @@
 
 Krótka instrukcja postawienia aplikacji i bazy z
 `docker/docker-compose.prod.yml`, importu czystej bazy do istniejącego
-wolumenu, zbudowania phpMyAdmin z motywem darkwolf oraz konfiguracji
+wolumenu, uruchomienia phpMyAdmin z motywem darkwolf oraz konfiguracji
 `MAIL_ENABLED`/`APP_URL`. Dla kogoś, kto nie zna projektu: wykonuj komendy
 po kolei, z katalogu głównego repozytorium.
 
 ## 1. Wymagania
 
 - Docker z wtyczką Compose v2 (`docker compose version`).
-- Dostęp do sieci z hosta budującego obraz `phpmyadmin` — motyw jest
-  pobierany w czasie builda z `files.phpmyadmin.net`.
 - Plik `.env` w katalogu głównym, utworzony z `.env.example`:
 
   ```bash
@@ -35,10 +33,10 @@ po kolei, z katalogu głównego repozytorium.
   slasha) — służy do budowy linku resetu hasła w mailu. Bez `APP_URL` link
   jest względny i reset mailem nie zadziała.
 
-## 2. Zbudowanie i start stosu
+## 2. Start stosu
 
 ```bash
-docker compose -f docker/docker-compose.prod.yml up --build -d
+docker compose -f docker/docker-compose.prod.yml up -d
 ```
 
 Uruchamia dwa serwisy: `wefixit` (aplikacja, gotowy obraz
@@ -46,8 +44,8 @@ Uruchamia dwa serwisy: `wefixit` (aplikacja, gotowy obraz
 (gotowy obraz `ghcr.io/mord0rek/wefixit-db`, dane w wolumenie `db_data`).
 Czysta baza (`database/database-czysta.sql`, bez danych testowych)
 importuje się **tylko przy pierwszym utworzeniu wolumenu**.
-Lokalnie budowany jest wyłącznie serwis `phpmyadmin` (profil `tools`,
-zobacz rozdział 4) — i tylko wtedy, gdy włączysz ten profil.
+Wszystkie obrazy są pobierane z GHCR. phpMyAdmin ma profil `tools`
+(zobacz rozdział 4), więc nie startuje przy zwykłym `up`.
 
 Sprawdzenie:
 
@@ -89,7 +87,7 @@ Uwagi:
   przez phpMyAdmin.
 - Alternatywa (niszczy dane bezpowrotnie, także potwierdzenia): pełny
   reset stosu `docker compose -f docker/docker-compose.prod.yml down -v`,
-  potem `up --build -d` — czysta baza zaimportuje się sama.
+  potem `up -d` — czysta baza zaimportuje się sama.
 
 ## 4. phpMyAdmin (profil `tools`, motyw darkwolf)
 
@@ -97,7 +95,7 @@ Serwis `phpmyadmin` jest zdefiniowany w `docker-compose.prod.yml`, ale nie
 startuje przy zwykłym `up` — ma profil `tools`:
 
 ```bash
-docker compose -f docker/docker-compose.prod.yml --profile tools up -d --build
+docker compose -f docker/docker-compose.prod.yml --profile tools up -d
 ```
 
 phpMyAdmin słucha na `127.0.0.1:8081` i nie jest wystawiony publicznie.
@@ -115,8 +113,9 @@ z formularza logowania).
 
 ### Motyw darkwolf
 
-Motyw nie jest przechowywany w repozytorium. Obraz `phpmyadmin` jest
-budowany z `docker/phpmyadmin.Dockerfile` w dwóch etapach:
+Motyw nie jest przechowywany w repozytorium. Obraz
+`ghcr.io/mord0rek/wefixit-phpmyadmin` powstaje w workflow `docker-build.yml`
+z `docker/phpmyadmin.Dockerfile` w dwóch etapach:
 
 1. etap `theme` (obraz `debian:12-slim`) pobiera
    `https://files.phpmyadmin.net/themes/darkwolf/<wersja>/darkwolf-<wersja>.zip`,
@@ -148,10 +147,10 @@ Pierwsza linia tego pliku to `<?php` — inaczej obraz zignoruje plik.
 Sesje phpMyAdmin trzyma wolumen `pma_sessions` na `/sessions`, więc restart
 kontenera nie wylogowuje.
 
-### Weryfikacja builda
+### Weryfikacja obrazu
 
 ```bash
-docker compose -f docker/docker-compose.prod.yml --profile tools build phpmyadmin
+docker compose -f docker/docker-compose.prod.yml --profile tools pull phpmyadmin
 docker compose -f docker/docker-compose.prod.yml --profile tools up -d phpmyadmin
 docker compose -f docker/docker-compose.prod.yml exec phpmyadmin \
   sh -c 'ls /var/www/html/themes/darkwolf/theme.json && ! command -v unzip'
@@ -162,17 +161,20 @@ Pierwsza komenda po `exec` sprawdza dwie rzeczy naraz: że motyw jest na
 miejscu i że w obrazie nie zostały narzędzia z etapu pomocniczego.
 Ostatnia powinna zwrócić `200` albo `302` na `/`.
 
-Uwaga: CI (`.github/workflows/check.yml`) nie buduje obrazów Docker, a
-`docker-build.yml` obsługuje wyłącznie `prod.Dockerfile` i
-`database.Dockerfile`. Zielone CI nie potwierdza więc, że
-`docker/phpmyadmin.Dockerfile` się buduje — to trzeba sprawdzić lokalnie.
+Uwaga: CI (`.github/workflows/check.yml`) nie buduje obrazów Docker.
+`docker-build.yml` buduje trzy obrazy z plików `prod.Dockerfile`,
+`database.Dockerfile` i `phpmyadmin.Dockerfile` oraz publikuje je w GHCR,
+ale uruchamia się go ręcznie (`workflow_dispatch`). Zielone CI nie
+potwierdza więc, że `docker/phpmyadmin.Dockerfile` się buduje — potwierdza
+to dopiero ręczne uruchomienie `docker-build.yml`.
 
 ### Aktualizacja motywu
 
 1. Sprawdź nową wersję na <https://www.phpmyadmin.net/themes/> i pobierz
    sumę z `https://files.phpmyadmin.net/themes/darkwolf/<wersja>/darkwolf-<wersja>.zip.sha256`.
 2. Podmień `THEME_VERSION` i `THEME_SHA256` w `docker/phpmyadmin.Dockerfile`.
-3. Zbuduj obraz ponownie i powtórz sekcję „Weryfikacja builda”.
+3. Uruchom workflow `docker-build.yml` z tagiem `latest`, a następnie na
+   produkcji pobierz nowy obraz i powtórz sekcję „Weryfikacja obrazu”.
 
 ## 5. Konfiguracja maili (`MAIL_ENABLED`, `APP_URL`)
 
