@@ -162,11 +162,11 @@ function employee_panel_reservation_table(
                     <?php if ($historyEvents !== []): ?>
                         <tr>
                             <td colspan="6" class="<?= PANEL_TD_CLASS ?> text-xs">
-                                <details class="text-zinc-500 dark:text-zinc-400">
+                                <details>
                                     <summary class="cursor-pointer font-medium text-zinc-700 dark:text-zinc-300">
                                         Historia zmian (<?= count($historyEvents) ?>)
                                     </summary>
-                                    <ul class="mt-2 space-y-2">
+                                    <ul class="mt-2 space-y-2 text-zinc-500 dark:text-zinc-400">
                                         <?php foreach ($historyEvents as $event): ?>
                                             <?php
                                             $eventTime = (new DateTimeImmutable((string) $event['utworzono']))
