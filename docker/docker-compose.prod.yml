@@ -46,7 +46,6 @@ services:
       TZ: Europe/Warsaw
       PMA_HOST: mariadb
       PMA_PORT: 3306
-      PMA_ABSOLUTE_URI: https://pma.dziaslo.dev/
     depends_on:
       mariadb:
         condition: service_healthy
