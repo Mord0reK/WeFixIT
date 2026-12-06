@@ -2,13 +2,15 @@
 
 Krótka instrukcja postawienia aplikacji i bazy z
 `docker/docker-compose.prod.yml`, importu czystej bazy do istniejącego
-wolumenu, wystawienia phpMyAdmin oraz konfiguracji
+wolumenu, zbudowania phpMyAdmin z motywem darkwolf oraz konfiguracji
 `MAIL_ENABLED`/`APP_URL`. Dla kogoś, kto nie zna projektu: wykonuj komendy
 po kolei, z katalogu głównego repozytorium.
 
 ## 1. Wymagania
 
 - Docker z wtyczką Compose v2 (`docker compose version`).
+- Dostęp do sieci z hosta budującego obraz `phpmyadmin` — motyw jest
+  pobierany w czasie builda z `files.phpmyadmin.net`.
 - Plik `.env` w katalogu głównym, utworzony z `.env.example`:
 
   ```bash
@@ -45,7 +47,7 @@ Uruchamia dwa serwisy: `wefixit` (aplikacja, gotowy obraz
 Czysta baza (`database/database-czysta.sql`, bez danych testowych)
 importuje się **tylko przy pierwszym utworzeniu wolumenu**.
 Lokalnie budowany jest wyłącznie serwis `phpmyadmin` (profil `tools`,
-zobacz rozdział 4).
+zobacz rozdział 4) — i tylko wtedy, gdy włączysz ten profil.
 
 Sprawdzenie:
 
@@ -79,6 +81,12 @@ Uwagi:
   jest plik `database/database-czysta.sql`.
 - Przeładowanie kasuje wszystkie dane w bazie. Na produkcji wykonuj tylko
   świadomie, po kopii zapasowej.
+- Widoki, funkcje i wyzwalacze (`widok_oferta`, `widok_grafik_pracownikow`,
+  `fn_czas_trwania_tekst`, `fn_dzien_tygodnia_nazwa` oraz cztery
+  wyzwalacze) powstają wyłącznie z tego pliku. Wolumen utworzony przed
+  dodaniem tych obiektów ich nie ma — trzeba je doimportować tą komendą
+  albo wgrać samą sekcję `CREATE VIEW`/`CREATE FUNCTION`/`CREATE TRIGGER`
+  przez phpMyAdmin.
 - Alternatywa (niszczy dane bezpowrotnie, także potwierdzenia): pełny
   reset stosu `docker compose -f docker/docker-compose.prod.yml down -v`,
   potem `up --build -d` — czysta baza zaimportuje się sama.
@@ -92,31 +100,79 @@ startuje przy zwykłym `up` — ma profil `tools`:
 docker compose -f docker/docker-compose.prod.yml --profile tools up -d --build
 ```
 
-phpMyAdmin słucha na `127.0.0.1:8081` (nigdy publicznie). Logowanie odbywa
-się przez formularz danymi z `.env` (`DB_USER` / `DB_PASSWORD` albo root);
-hasła nie ma w compose ani w Dockerfile. Motyw `darkwolf` jest wbudowany
-w obraz (`docker/phpmyadmin/themes/darkwolf`, zbudowany z oficjalnego
-`https://files.phpmyadmin.net/themes/darkwolf/5.2/darkwolf-5.2.zip`)
-i ustawiony jako domyślny (`ThemeDefault`), razem z:
+phpMyAdmin słucha na `127.0.0.1:8081` i nie jest wystawiony publicznie.
+Dostęp z zewnątrz wymaga dodatkowej warstwy przed tym portem. Jeśli ją
+dodasz, ustaw wtedy `PMA_ABSOLUTE_URI` w `docker-compose.prod.yml` na
+publiczny adres phpMyAdmin — bez tej zmiennej phpMyAdmin wykrywa adres sam
+i przy reverse proxy może generować przekierowania na zły host. Dopóki
+phpMyAdmin jest dostępny wyłącznie lokalnie, zmiennej **nie ustawiaj**.
+
+Logowanie odbywa się przez formularz danymi z `.env` (`DB_USER` /
+`DB_PASSWORD` albo konto root); żadne hasło nie jest zapisane w compose ani
+w Dockerfile. phpMyAdmin widzi wyłącznie bazę wskazaną przez `PMA_HOST`
+(`PMA_ARBITRARY` nie jest ustawione, więc nie da się wpisać innego serwera
+z formularza logowania).
+
+### Motyw darkwolf
+
+Motyw nie jest przechowywany w repozytorium. Obraz `phpmyadmin` jest
+budowany z `docker/phpmyadmin.Dockerfile` w dwóch etapach:
+
+1. etap `theme` (obraz `debian:12-slim`) pobiera
+   `https://files.phpmyadmin.net/themes/darkwolf/<wersja>/darkwolf-<wersja>.zip`,
+   sprawdza zgodność SHA-256 i rozpakowuje archiwum do `/theme`,
+2. etap końcowy (`phpmyadmin:5.2.3-apache`) kopiuje katalog motywu przez
+   `COPY --from=theme /theme/darkwolf /var/www/html/themes/darkwolf`.
+
+Dzięki temu w obrazie końcowym nie zostają `curl`, `unzip` ani wpisy apt,
+a build jest powtarzalny: suma jest zapisana na stałe w `ARG THEME_SHA256`.
+Pobranie niezweryfikowanego pliku kończy build błędem `sha256sum`, a brak
+`theme.json` w archiwum kończy build błędem `test -f`.
+
+Ścieżka `/var/www/html/themes/darkwolf` jest tą, której oczekuje
+phpMyAdmin 5.2 — montowanie motywu pod `/www/themes` nie działa od wersji
+5.2. Plik `theme.json` motywu zawiera `5.2` na liście `supports`.
+
+Motyw jest ustawiony jako domyślny w `docker/phpmyadmin/config.user.inc.php`
+razem z wyłączeniem niepotrzebnych funkcji:
 
 ```php
+$cfg['ThemeDefault'] = 'darkwolf';
 $cfg['ShowPhpInfo'] = false;
 $cfg['AllowUserDropDatabase'] = false;
 $cfg['LoginCookieValidity'] = 3600;
 ```
 
-Pierwsza linia pliku `docker/phpmyadmin/config.user.inc.php` to `<?php`
-— inaczej obraz zignoruje plik.
+Pierwsza linia tego pliku to `<?php` — inaczej obraz zignoruje plik.
 
-Sesje phpMyAdmin trzyma wolumen na `/sessions`, więc restart kontenera nie
-wylogowuje. phpMyAdmin widzi wyłącznie bazę `wefixit` przez `PMA_HOST`
-(`PMA_ARBITRARY` nie jest ustawione).
+Sesje phpMyAdmin trzyma wolumen `pma_sessions` na `/sessions`, więc restart
+kontenera nie wylogowuje.
 
-Ścieżka motywu w obrazie to `/var/www/html/themes/darkwolf`
-(zweryfikowana poleceniem
-`docker run --rm --entrypoint sh phpmyadmin:5.2.3-apache -c 'ls /var/www/html/themes'`;
-montowanie pod `/www/themes` w phpMyAdmin 5.2 nie działa).
-`theme.json` motywu darkwolf 5.2 zawiera `5.2` na liście `supports`.
+### Weryfikacja builda
+
+```bash
+docker compose -f docker/docker-compose.prod.yml --profile tools build phpmyadmin
+docker compose -f docker/docker-compose.prod.yml --profile tools up -d phpmyadmin
+docker compose -f docker/docker-compose.prod.yml exec phpmyadmin \
+  sh -c 'ls /var/www/html/themes/darkwolf/theme.json && ! command -v unzip'
+curl -sI http://127.0.0.1:8081/ | head -5
+```
+
+Pierwsza komenda po `exec` sprawdza dwie rzeczy naraz: że motyw jest na
+miejscu i że w obrazie nie zostały narzędzia z etapu pomocniczego.
+Ostatnia powinna zwrócić `200` albo `302` na `/`.
+
+Uwaga: CI (`.github/workflows/check.yml`) nie buduje obrazów Docker, a
+`docker-build.yml` obsługuje wyłącznie `prod.Dockerfile` i
+`database.Dockerfile`. Zielone CI nie potwierdza więc, że
+`docker/phpmyadmin.Dockerfile` się buduje — to trzeba sprawdzić lokalnie.
+
+### Aktualizacja motywu
+
+1. Sprawdź nową wersję na <https://www.phpmyadmin.net/themes/> i pobierz
+   sumę z `https://files.phpmyadmin.net/themes/darkwolf/<wersja>/darkwolf-<wersja>.zip.sha256`.
+2. Podmień `THEME_VERSION` i `THEME_SHA256` w `docker/phpmyadmin.Dockerfile`.
+3. Zbuduj obraz ponownie i powtórz sekcję „Weryfikacja builda”.
 
 ## 5. Konfiguracja maili (`MAIL_ENABLED`, `APP_URL`)
 
