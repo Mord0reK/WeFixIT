@@ -77,7 +77,7 @@
             groupToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
 
             if (groupIcon) {
-                groupIcon.style.transform = collapsed ? 'rotate(-90deg)' : '';
+                groupIcon.classList.toggle('-rotate-90', collapsed);
             }
         };
 

@@ -138,6 +138,9 @@
                 display.classList.remove('text-zinc-400', 'dark:text-zinc-500');
             }
 
+            const dateDayIdleClass = 'inline-flex h-8 w-8 items-center justify-center rounded-md text-sm text-zinc-700 transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:focus-visible:ring-zinc-700';
+            const dateDayActiveClass = 'inline-flex h-8 w-8 items-center justify-center rounded-md text-sm bg-zinc-900 text-white transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 dark:focus-visible:ring-zinc-700';
+
             function render() {
                 monthLabel.textContent = monthNames[view.getMonth()] + ' ' + view.getFullYear();
                 days.replaceChildren();
@@ -157,17 +160,14 @@
                     const date = new Date(view.getFullYear(), view.getMonth(), day);
                     const iso = dateIso(date);
                     const button = document.createElement('button');
+                    const isSelected = iso === selectedIso;
 
                     button.type = 'button';
                     button.textContent = String(day);
-                    button.className = 'inline-flex h-8 w-8 items-center justify-center rounded-md text-sm text-zinc-700 transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 dark:text-zinc-200 dark:hover:bg-zinc-800';
+                    button.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+                    button.className = isSelected ? dateDayActiveClass : dateDayIdleClass;
 
-                    if (iso === selectedIso) {
-                        button.classList.add(
-                            'bg-zinc-900', 'text-white', 'hover:bg-zinc-800',
-                            'dark:bg-zinc-50', 'dark:text-zinc-900', 'dark:hover:bg-zinc-200'
-                        );
-                    } else if (iso === today) {
+                    if (!isSelected && iso === today) {
                         button.classList.add('ring-1', 'ring-inset', 'ring-zinc-300', 'dark:ring-zinc-600');
                     }
 

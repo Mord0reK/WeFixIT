@@ -161,8 +161,8 @@ function employee_panel_reservation_table(
                     </tr>
                     <?php if ($historyEvents !== []): ?>
                         <tr>
-                            <td colspan="6" class="<?= PANEL_TD_CLASS ?> text-xs text-zinc-500 dark:text-zinc-400">
-                                <details>
+                            <td colspan="6" class="<?= PANEL_TD_CLASS ?> text-xs">
+                                <details class="text-zinc-500 dark:text-zinc-400">
                                     <summary class="cursor-pointer font-medium text-zinc-700 dark:text-zinc-300">
                                         Historia zmian (<?= count($historyEvents) ?>)
                                     </summary>
@@ -225,7 +225,7 @@ panel_layout_head($user, 'Panel pracownika — WeFixIT', $isAdmin ? 'employee_pa
         <?php panel_section_header('Panel pracownika', 'Twoje przypisane wizyty w serwisie WeFixIT.'); ?>
 
         <p id="employee-reservations-error" role="alert"
-            class="hidden rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"></p>
+            class="mb-4 hidden <?= LAYOUT_ALERT_ERROR_CLASS ?>"></p>
 
         <?php if ($isAdmin): ?>
             <?php panel_empty_state(
@@ -250,7 +250,7 @@ panel_layout_head($user, 'Panel pracownika — WeFixIT', $isAdmin ? 'employee_pa
                     <h2 id="employee-reservations-today-title"
                         class="mb-4 text-lg font-semibold tracking-tight">Dzisiaj</h2>
                     <?php if ($today === []): ?>
-                        <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                        <p class="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/60 p-4 text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950/50 dark:text-zinc-400">
                             Brak wizyt zaplanowanych na dzisiaj.
                         </p>
                     <?php else: ?>
@@ -263,7 +263,7 @@ panel_layout_head($user, 'Panel pracownika — WeFixIT', $isAdmin ? 'employee_pa
                     <h2 id="employee-reservations-upcoming-title"
                         class="mb-4 text-lg font-semibold tracking-tight">Nadchodzące</h2>
                     <?php if ($upcoming === []): ?>
-                        <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                        <p class="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/60 p-4 text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950/50 dark:text-zinc-400">
                             Brak nadchodzących wizyt.
                         </p>
                     <?php else: ?>
@@ -276,7 +276,7 @@ panel_layout_head($user, 'Panel pracownika — WeFixIT', $isAdmin ? 'employee_pa
                     <h2 id="employee-reservations-history-title"
                         class="mb-4 text-lg font-semibold tracking-tight">Historia</h2>
                     <?php if ($history === []): ?>
-                        <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                        <p class="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/60 p-4 text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950/50 dark:text-zinc-400">
                             Brak historycznych wizyt.
                         </p>
                     <?php else: ?>

@@ -16,8 +16,6 @@
     const statuses = JSON.parse(page.dataset.statuses || '{}');
     const form = document.getElementById('reservations-filter-form');
     const table = document.getElementById('reservations-table');
-    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-    const csrfToken = csrfMeta ? csrfMeta.content : '';
     const generalError = document.getElementById('reservations-error');
     const classes = window.panelTableClasses();
     const exportLink = page.querySelector('a[href*="eksport"]');
@@ -113,15 +111,15 @@
             : formatDateTime(reservation.czas_zakonczenia);
 
         const termCell = document.createElement('td');
-        termCell.className = classes.td + ' whitespace-nowrap';
+        termCell.className = classes.td;
         const term = document.createElement('span');
-        term.className = 'block font-medium text-zinc-900 dark:text-zinc-50';
+        term.className = 'block whitespace-nowrap font-medium text-zinc-900 dark:text-zinc-50';
         term.textContent = startLabel + '–' + endLabel;
         termCell.appendChild(term);
 
         if (reservation.komentarz_klienta !== null && reservation.komentarz_klienta !== undefined) {
             const comment = document.createElement('span');
-            comment.className = 'mt-0.5 block max-w-xs text-xs text-zinc-500 dark:text-zinc-400';
+            comment.className = 'mt-0.5 block max-w-xs break-words text-xs text-zinc-500 dark:text-zinc-400';
             comment.textContent = reservation.komentarz_klienta;
             termCell.appendChild(comment);
         }

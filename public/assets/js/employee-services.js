@@ -14,8 +14,6 @@
     const fieldError = document.getElementById('employee-services-error-usluga_ids');
     const submit = document.getElementById('employee-services-submit');
     const reset = document.getElementById('employee-services-reset');
-    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-    const csrfToken = csrfMeta ? csrfMeta.content : '';
     const employeeId = Number(form.dataset.employeeId || 0);
     let formBusy = false;
 

@@ -44,7 +44,7 @@ $headerActions = [
 
 panel_layout_head($user, 'Pracownicy — WeFixIT', 'employees');
 ?>
-<section id="employees-page" class="<?= PANEL_CARD_WIDE_CLASS ?>"
+<section id="employees-page" class="<?= PANEL_CARD_CLASS ?>"
     data-api="<?= htmlspecialchars($employeesApi, ENT_QUOTES, 'UTF-8') ?>"
     data-users-api="<?= htmlspecialchars($basePath . '/api/admin/users', ENT_QUOTES, 'UTF-8') ?>"
     data-employees-url="<?= htmlspecialchars($employeesUrl, ENT_QUOTES, 'UTF-8') ?>"
@@ -58,29 +58,19 @@ panel_layout_head($user, 'Pracownicy — WeFixIT', 'employees');
     ?>
 
     <?php if ($employees === null): ?>
-        <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+        <div role="alert" class="<?= LAYOUT_ALERT_ERROR_CLASS ?>">
             Nie udało się pobrać listy pracowników. Spróbuj ponownie później.
         </div>
     <?php else: ?>
-        <form id="employees-filter-form" method="get"
-            action="<?= htmlspecialchars($employeesUrl, ENT_QUOTES, 'UTF-8') ?>"
-            class="mb-5 grid grid-cols-1 gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:grid-cols-2">
-            <input type="hidden" name="size" value="<?= $size ?>">
-
-            <div>
-                <label for="employees-filter-search" class="<?= LAYOUT_LABEL_CLASS ?>">Szukaj</label>
-                <input id="employees-filter-search" name="szukaj" type="search" maxlength="100"
-                    value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>"
-                    placeholder="Imię lub nazwisko" class="<?= LAYOUT_INPUT_CLASS ?>">
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2 sm:items-end">
-                <button type="submit" class="<?= panel_button_classes('secondary') ?>">Szukaj</button>
-                <a href="<?= htmlspecialchars($employeesUrl, ENT_QUOTES, 'UTF-8') ?>"
-                    data-clear-filters="1"<?= $hasFilters ? '' : ' hidden' ?>
-                    class="<?= panel_button_classes('ghost') ?>">Wyczyść</a>
-            </div>
-        </form>
+        <?php panel_search_form(
+            'employees-filter-form',
+            'employees-filter-search',
+            $employeesUrl,
+            $search,
+            'Imię lub nazwisko',
+            $size,
+            $hasFilters
+        ); ?>
 
         <div class="<?= PANEL_TABLE_WRAP_CLASS ?>">
             <table id="employees-table" class="<?= PANEL_TABLE_CLASS ?>">
@@ -190,7 +180,7 @@ panel_layout_head($user, 'Pracownicy — WeFixIT', 'employees');
                                         data-active="<?= $employee['aktywny'] ? '1' : '0' ?>">
                                         Edytuj
                                     </button>
-                                    <button type="button" class="<?= panel_button_classes('secondary') ?>"
+                                    <button type="button" class="<?= panel_button_classes('secondary', true) ?>"
                                         data-employee-toggle
                                         data-id="<?= $employee['id'] ?>"
                                         data-name="<?= htmlspecialchars($employee['imie'] . ' ' . $employee['nazwisko'], ENT_QUOTES, 'UTF-8') ?>"
@@ -205,7 +195,7 @@ panel_layout_head($user, 'Pracownicy — WeFixIT', 'employees');
                                             <?= panel_icon('circle-check', 'h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400') ?>
                                         <?php endif; ?>
                                     </button>
-                                    <button type="button" class="<?= panel_button_classes('danger') ?>"
+                                    <button type="button" class="<?= panel_button_classes('danger', true) ?>"
                                         data-employee-delete
                                         data-id="<?= $employee['id'] ?>"
                                         data-name="<?= htmlspecialchars($employee['imie'] . ' ' . $employee['nazwisko'], ENT_QUOTES, 'UTF-8') ?>"
@@ -226,13 +216,13 @@ panel_layout_head($user, 'Pracownicy — WeFixIT', 'employees');
 </section>
 
 <?php if ($availableAccounts === null): ?>
-    <section class="<?= PANEL_CARD_WIDE_CLASS ?> mt-6">
-        <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+    <section class="<?= PANEL_CARD_CLASS ?> mt-6">
+        <div role="alert" class="<?= LAYOUT_ALERT_ERROR_CLASS ?>">
             Nie udało się pobrać kont dostępnych do powiązania z pracownikiem.
         </div>
     </section>
 <?php elseif ($availableAccounts === [] && $hasEmployees): ?>
-    <section class="<?= PANEL_CARD_WIDE_CLASS ?> mt-6" data-employee-accounts-empty>
+    <section class="<?= PANEL_CARD_CLASS ?> mt-6" data-employee-accounts-empty>
         <?php
         panel_empty_state(
             'Brak kont do powiązania',
@@ -306,7 +296,7 @@ panel_layout_head($user, 'Pracownicy — WeFixIT', 'employees');
                     Dodaj pracownika
                 </button>
                 <button type="button" id="employee-cancel" data-drawer-close
-                    class="<?= panel_button_classes('secondary') ?> hidden">
+                    class="<?= panel_button_classes('secondary') ?>" hidden>
                     Anuluj edycję
                 </button>
             </div>

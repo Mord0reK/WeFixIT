@@ -17,12 +17,22 @@ const LAYOUT_TEXTAREA_CLASS = 'min-h-24 w-full resize-y rounded-md border border
 const LAYOUT_LABEL_CLASS = 'mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300';
 const LAYOUT_HINT_CLASS = 'mt-1.5 text-xs text-zinc-500 dark:text-zinc-400';
 const LAYOUT_BUTTON_CLASS = 'inline-flex h-10 w-full items-center justify-center rounded-md bg-zinc-900 px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 dark:focus-visible:ring-offset-zinc-900';
+const LAYOUT_ALERT_ERROR_CLASS = 'rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200';
+const LAYOUT_ALERT_WARNING_CLASS = 'rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200';
 
 // Wyśrodkowane tło dla stron przed zalogowaniem (login, rejestracja).
 const LAYOUT_PAGE_BODY_CLASS = 'flex min-h-screen items-center justify-center bg-zinc-50 p-4 text-zinc-950 antialiased dark:bg-zinc-950 dark:text-zinc-50';
 
 // Zwykła strona publiczna: tło bez wyśrodkowania, inaczej niż strony logowania.
 const LAYOUT_PUBLIC_BODY_CLASS = 'min-h-screen bg-zinc-50 text-zinc-950 antialiased dark:bg-zinc-950 dark:text-zinc-50';
+
+// Komunikat błędu pola ukryty do czasu odsłonięcia przez JavaScript.
+function layout_field_error(string $id): string
+{
+    $idSafe = htmlspecialchars($id, ENT_QUOTES, 'UTF-8');
+
+    return '<p id="' . $idSafe . '" class="mt-1.5 hidden text-sm text-red-600 dark:text-red-400"></p>';
+}
 
 // Znak serwisu jest stałym, zaufanym fragmentem SVG używanym w nawigacji i formularzach.
 function layout_logo(string $classes = 'h-5 w-5'): string

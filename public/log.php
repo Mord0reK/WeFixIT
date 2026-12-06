@@ -104,7 +104,7 @@ foreach (LOG_VIEW_OBJECT_TYPES as $objectOption) {
 panel_layout_head($user, 'Dziennik zdarzeń — WeFixIT', 'log');
 $levelsJson = htmlspecialchars(json_encode($levelsForJs, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
 ?>
-<section id="log-page" class="<?= PANEL_CARD_WIDE_CLASS ?>"
+<section id="log-page" class="<?= PANEL_CARD_CLASS ?>"
     data-api="<?= htmlspecialchars($basePath . '/api/admin/log', ENT_QUOTES, 'UTF-8') ?>"
     data-log-url="<?= htmlspecialchars($logUrl, ENT_QUOTES, 'UTF-8') ?>"
     data-levels="<?= $levelsJson ?>">
@@ -119,7 +119,7 @@ $levelsJson = htmlspecialchars(json_encode($levelsForJs, JSON_UNESCAPED_UNICODE)
     ?>
 
     <?php if ($events === null): ?>
-        <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+        <div role="alert" class="<?= LAYOUT_ALERT_ERROR_CLASS ?>">
             Nie udało się pobrać dziennika zdarzeń. Spróbuj ponownie później.
         </div>
     <?php else: ?>
@@ -239,7 +239,7 @@ $levelsJson = htmlspecialchars(json_encode($levelsForJs, JSON_UNESCAPED_UNICODE)
                                         <summary class="cursor-pointer text-sm font-medium text-zinc-700 dark:text-zinc-200">
                                             Szczegóły
                                         </summary>
-                                        <pre class="mt-2 text-xs text-zinc-600 dark:text-zinc-300"><?= htmlspecialchars($detailsJson, ENT_QUOTES, 'UTF-8') ?></pre>
+                                        <pre class="mt-2 overflow-x-auto whitespace-pre-wrap break-words text-xs text-zinc-600 dark:text-zinc-300"><?= htmlspecialchars($detailsJson, ENT_QUOTES, 'UTF-8') ?></pre>
                                     </details>
                                 </td>
                             </tr>

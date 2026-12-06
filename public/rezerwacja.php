@@ -64,7 +64,7 @@ panel_layout_head($user, 'Nowa rezerwacja — WeFixIT', 'rezerwacja');
     ?>
 
     <?php if ($services === null): ?>
-        <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+        <div role="alert" class="<?= LAYOUT_ALERT_ERROR_CLASS ?>">
             Nie udało się pobrać usług. Spróbuj ponownie później.
         </div>
     <?php elseif ($services === []): ?>
@@ -101,7 +101,7 @@ panel_layout_head($user, 'Nowa rezerwacja — WeFixIT', 'rezerwacja');
                         </optgroup>
                     <?php endforeach; ?>
                 </select>
-                <p id="reservation-error-usluga" class="mt-1.5 hidden text-sm text-red-600 dark:text-red-400"></p>
+                <?= panel_field_error('reservation-error-usluga') ?>
             </div>
 
             <div>
@@ -110,7 +110,7 @@ panel_layout_head($user, 'Nowa rezerwacja — WeFixIT', 'rezerwacja');
                     aria-describedby="reservation-error-pracownik" disabled required>
                     <option value="">Najpierw wybierz usługę</option>
                 </select>
-                <p id="reservation-error-pracownik" class="mt-1.5 hidden text-sm text-red-600 dark:text-red-400"></p>
+                <?= panel_field_error('reservation-error-pracownik') ?>
             </div>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -124,18 +124,18 @@ panel_layout_head($user, 'Nowa rezerwacja — WeFixIT', 'rezerwacja');
                         role="group" aria-labelledby="reservation-data-label">
                         <div class="mb-2 flex items-center justify-between gap-2">
                             <button type="button" data-calendar-prev aria-label="Poprzedni miesiąc"
-                                class="inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 disabled:cursor-not-allowed disabled:opacity-50 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50">
+                                class="inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 disabled:cursor-not-allowed disabled:opacity-50 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:focus-visible:ring-zinc-700">
                                 <?= panel_icon('chevron-left', 'h-4 w-4 shrink-0') ?>
                             </button>
                             <span data-calendar-month class="text-sm font-medium text-zinc-900 dark:text-zinc-50"></span>
                             <button type="button" data-calendar-next aria-label="Następny miesiąc"
-                                class="inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 disabled:cursor-not-allowed disabled:opacity-50 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50">
+                                class="inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 disabled:cursor-not-allowed disabled:opacity-50 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:focus-visible:ring-zinc-700">
                                 <?= panel_icon('chevron-right', 'h-4 w-4 shrink-0') ?>
                             </button>
                         </div>
                         <div class="grid grid-cols-7 gap-1 text-center">
                             <?php foreach (['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'] as $weekday): ?>
-                                <span class="text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                                <span class="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                                     <?= $weekday ?>
                                 </span>
                             <?php endforeach; ?>
@@ -145,7 +145,7 @@ panel_layout_head($user, 'Nowa rezerwacja — WeFixIT', 'rezerwacja');
                             Wybierz dzień z najbliższych <?= AVAILABILITY_HORIZON_DAYS ?> dni.
                         </p>
                     </div>
-                    <p id="reservation-error-data" class="mt-1.5 hidden text-sm text-red-600 dark:text-red-400"></p>
+                    <?= panel_field_error('reservation-error-data') ?>
                 </div>
 
                 <div>
@@ -155,7 +155,7 @@ panel_layout_head($user, 'Nowa rezerwacja — WeFixIT', 'rezerwacja');
                             Wybierz usługę, pracownika i datę.
                         </p>
                     </div>
-                    <p id="reservation-error-godzina" class="mt-1.5 hidden text-sm text-red-600 dark:text-red-400"></p>
+                    <?= panel_field_error('reservation-error-godzina') ?>
                 </div>
             </div>
 
@@ -163,7 +163,7 @@ panel_layout_head($user, 'Nowa rezerwacja — WeFixIT', 'rezerwacja');
                 <label for="reservation-komentarz" class="<?= LAYOUT_LABEL_CLASS ?>">Komentarz (opcjonalnie)</label>
                 <textarea id="reservation-komentarz" name="komentarz" maxlength="1000"
                     class="<?= LAYOUT_TEXTAREA_CLASS ?>" aria-describedby="reservation-error-komentarz"></textarea>
-                <p id="reservation-error-komentarz" class="mt-1.5 hidden text-sm text-red-600 dark:text-red-400"></p>
+                <?= panel_field_error('reservation-error-komentarz') ?>
             </div>
 
             <p id="reservation-form-error" role="alert" class="hidden text-sm text-red-600 dark:text-red-400"></p>

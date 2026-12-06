@@ -14,7 +14,6 @@ function panel_icon(string $name, string $classes = 'h-4 w-4 shrink-0'): string
 {
     $paths = match ($name) {
         'home' => '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
-        'dashboard' => '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
         'briefcase' => '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
         'user' => '<path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/>',
         'logout' => '<path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>',
@@ -42,8 +41,17 @@ function panel_icon(string $name, string $classes = 'h-4 w-4 shrink-0'): string
 }
 
 // Kompletne warianty klas przycisków są literałami, żeby Tailwind je wykrył.
-function panel_button_classes(string $variant): string
+function panel_button_classes(string $variant, bool $iconOnly = false): string
 {
+    if ($iconOnly) {
+        return match ($variant) {
+            'secondary' => 'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-zinc-200 bg-white text-sm font-medium text-zinc-700 shadow-sm transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:focus-visible:ring-offset-zinc-900',
+            'danger' => 'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-red-600 text-sm font-medium text-white shadow-sm transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-red-600 dark:hover:bg-red-500 dark:focus-visible:ring-offset-zinc-900',
+            'ghost' => 'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:focus-visible:ring-offset-zinc-900',
+            default => 'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-zinc-900 text-sm font-medium text-white shadow-sm transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 dark:focus-visible:ring-offset-zinc-900',
+        };
+    }
+
     return match ($variant) {
         'secondary' => 'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-700 shadow-sm transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:focus-visible:ring-offset-zinc-900',
         'danger' => 'inline-flex h-9 items-center justify-center gap-2 rounded-md bg-red-600 px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-red-600 dark:hover:bg-red-500 dark:focus-visible:ring-offset-zinc-900',
@@ -93,15 +101,60 @@ const PANEL_TR_CLASS = 'transition-colors hover:bg-zinc-50/70 dark:hover:bg-zinc
     Filtr kolumny jest przyciskiem w nagłówku tabeli. Menu jest pozycjonowane
     przez JavaScript jako fixed, żeby nie ucinał go poziomy scroll tabeli.
 */
-const PANEL_FILTER_TRIGGER_CLASS = '-mx-2 flex w-full items-center justify-between gap-1.5 rounded-md px-2 py-1 text-left text-xs font-medium uppercase tracking-wider text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50';
+const PANEL_FILTER_TRIGGER_CLASS = '-mx-2 flex w-full items-center justify-between gap-1.5 rounded-md px-2 py-1 text-left text-xs font-medium uppercase tracking-wider text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:focus-visible:ring-zinc-700';
 const PANEL_FILTER_MENU_CLASS = 'panel-filter-scrollbar fixed z-50 hidden max-h-[18.5rem] w-max min-w-56 max-w-[min(24rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain whitespace-normal rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg dark:border-zinc-800 dark:bg-zinc-900';
-const PANEL_FILTER_MENU_TITLE_CLASS = 'px-2 pb-1 pt-1 text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500';
+const PANEL_FILTER_MENU_TITLE_CLASS = 'px-2 pb-1 pt-1 text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
 const PANEL_FILTER_OPTION_CLASS = 'flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm font-normal normal-case tracking-normal text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800';
+const PANEL_FILTER_OPTION_DISABLED_CLASS = 'flex cursor-not-allowed items-center gap-2 rounded-md px-2 py-1.5 text-sm font-normal normal-case tracking-normal text-zinc-700 opacity-50 dark:text-zinc-200';
 const PANEL_FILTER_RADIO_CLASS = 'h-4 w-4 shrink-0 accent-zinc-900 dark:accent-zinc-50';
 const PANEL_FILTER_ACTIVE_DOT_CLASS = 'h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-900 dark:bg-zinc-50';
 const PANEL_FILTER_DATE_FIELD_CLASS = 'block px-2 py-1';
-const PANEL_FILTER_DATE_LABEL_CLASS = 'mb-1 block text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500';
+const PANEL_FILTER_DATE_LABEL_CLASS = 'mb-1 block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
 const PANEL_FILTER_DATE_INPUT_CLASS = 'block h-9 w-full rounded-md border border-zinc-200 bg-white px-2 text-sm text-zinc-700 shadow-xs focus-visible:border-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-200 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:focus-visible:border-zinc-600 dark:focus-visible:ring-zinc-800';
+const PANEL_SEARCH_INPUT_CLASS = 'flex h-9 w-full rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-950 shadow-xs transition-colors placeholder:text-zinc-400 focus-visible:border-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-200 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50 dark:focus-visible:border-zinc-600 dark:focus-visible:ring-zinc-800';
+
+// Wspólny pasek wyszukiwania nad tabelami list administracyjnych.
+function panel_search_form(
+    string $formId,
+    string $inputId,
+    string $actionUrl,
+    string $search,
+    string $placeholder,
+    int $size,
+    bool $hasFilters,
+    array $hiddenFields = []
+): void
+{
+    $formIdSafe = htmlspecialchars($formId, ENT_QUOTES, 'UTF-8');
+    $inputIdSafe = htmlspecialchars($inputId, ENT_QUOTES, 'UTF-8');
+    $actionUrlSafe = htmlspecialchars($actionUrl, ENT_QUOTES, 'UTF-8');
+    $searchSafe = htmlspecialchars($search, ENT_QUOTES, 'UTF-8');
+    $placeholderSafe = htmlspecialchars($placeholder, ENT_QUOTES, 'UTF-8');
+    ?>
+    <form id="<?= $formIdSafe ?>" method="get" action="<?= $actionUrlSafe ?>"
+        class="mb-5 grid grid-cols-1 gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:grid-cols-2">
+        <?php foreach ($hiddenFields as $name => $value): ?>
+            <input type="hidden" name="<?= htmlspecialchars((string) $name, ENT_QUOTES, 'UTF-8') ?>"
+                value="<?= htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8') ?>">
+        <?php endforeach; ?>
+        <input type="hidden" name="size" value="<?= $size ?>">
+
+        <div>
+            <label for="<?= $inputIdSafe ?>" class="<?= LAYOUT_LABEL_CLASS ?>">Szukaj</label>
+            <input id="<?= $inputIdSafe ?>" name="szukaj" type="search" maxlength="100"
+                value="<?= $searchSafe ?>" placeholder="<?= $placeholderSafe ?>"
+                class="<?= PANEL_SEARCH_INPUT_CLASS ?>">
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 sm:items-end">
+            <button type="submit" class="<?= panel_button_classes('secondary') ?>">Szukaj</button>
+            <a href="<?= $actionUrlSafe ?>"
+                data-clear-filters="1"<?= $hasFilters ? '' : ' hidden' ?>
+                class="<?= panel_button_classes('ghost') ?>">Wyczyść</a>
+        </div>
+    </form>
+    <?php
+}
 
 // Początek komórki nagłówka z przyciskiem otwierającym menu filtra.
 function panel_filter_start(string $id, string $label, bool $active = false): void
@@ -159,7 +212,7 @@ function panel_filter_options(
             $optionLabel = (string) ($option['label'] ?? $value);
             $disabled = (bool) ($option['disabled'] ?? false);
             $inactive = (bool) ($option['inactive'] ?? false);
-            $optionClasses = PANEL_FILTER_OPTION_CLASS . ($disabled ? ' cursor-not-allowed opacity-50' : '');
+            $optionClasses = $disabled ? PANEL_FILTER_OPTION_DISABLED_CLASS : PANEL_FILTER_OPTION_CLASS;
             ?>
             <label class="<?= $optionClasses ?>">
                 <input type="radio" form="<?= $formIdSafe ?>" name="<?= $nameSafe ?>"
@@ -343,7 +396,5 @@ function panel_pagination(string $basePath, string $path, array $params, array $
 // Komunikat błędu pola ukryty do czasu odsłonięcia przez JavaScript.
 function panel_field_error(string $id): string
 {
-    $idSafe = htmlspecialchars($id, ENT_QUOTES, 'UTF-8');
-
-    return '<p id="' . $idSafe . '" class="mt-1.5 hidden text-sm text-red-600 dark:text-red-400"></p>';
+    return layout_field_error($id);
 }

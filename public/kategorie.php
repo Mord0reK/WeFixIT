@@ -34,7 +34,7 @@ if ($statusFilter !== 'all') {
 
 panel_layout_head($user, 'Kategorie — WeFixIT', 'categories');
 ?>
-<section class="<?= PANEL_CARD_WIDE_CLASS ?>"
+<section class="<?= PANEL_CARD_CLASS ?>"
     data-api="<?= htmlspecialchars($categoriesApi, ENT_QUOTES, 'UTF-8') ?>"
     data-categories-url="<?= htmlspecialchars($categoriesUrl, ENT_QUOTES, 'UTF-8') ?>">
     <?php
@@ -48,29 +48,19 @@ panel_layout_head($user, 'Kategorie — WeFixIT', 'categories');
     ?>
 
     <?php if ($categories === null): ?>
-        <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+        <div role="alert" class="<?= LAYOUT_ALERT_ERROR_CLASS ?>">
             Nie udało się pobrać listy kategorii. Spróbuj ponownie później.
         </div>
     <?php else: ?>
-        <form id="categories-filter-form" method="get"
-            action="<?= htmlspecialchars($categoriesUrl, ENT_QUOTES, 'UTF-8') ?>"
-            class="mb-5 grid grid-cols-1 gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:grid-cols-2">
-            <input type="hidden" name="size" value="<?= $size ?>">
-
-            <div>
-                <label for="categories-filter-search" class="<?= LAYOUT_LABEL_CLASS ?>">Szukaj</label>
-                <input id="categories-filter-search" name="szukaj" type="search" maxlength="100"
-                    value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>"
-                    placeholder="Nazwa kategorii" class="<?= LAYOUT_INPUT_CLASS ?>">
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2 sm:items-end">
-                <button type="submit" class="<?= panel_button_classes('secondary') ?>">Szukaj</button>
-                <a href="<?= htmlspecialchars($categoriesUrl, ENT_QUOTES, 'UTF-8') ?>"
-                    data-clear-filters="1"<?= $hasFilters ? '' : ' hidden' ?>
-                    class="<?= panel_button_classes('ghost') ?>">Wyczyść</a>
-            </div>
-        </form>
+        <?php panel_search_form(
+            'categories-filter-form',
+            'categories-filter-search',
+            $categoriesUrl,
+            $search,
+            'Nazwa kategorii',
+            $size,
+            $hasFilters
+        ); ?>
 
         <div class="<?= PANEL_TABLE_WRAP_CLASS ?>">
             <table id="categories-table" class="<?= PANEL_TABLE_CLASS ?>">
@@ -121,8 +111,10 @@ panel_layout_head($user, 'Kategorie — WeFixIT', 'categories');
                     <?php endif; ?>
                     <?php foreach ($categories as $category): ?>
                         <tr class="<?= PANEL_TR_CLASS ?>">
-                            <td class="<?= PANEL_TD_CLASS ?> font-medium text-zinc-900 dark:text-zinc-50">
-                                <?= htmlspecialchars($category['nazwa'], ENT_QUOTES, 'UTF-8') ?>
+                            <td class="<?= PANEL_TD_CLASS ?>">
+                                <span class="font-medium text-zinc-900 dark:text-zinc-50">
+                                    <?= htmlspecialchars($category['nazwa'], ENT_QUOTES, 'UTF-8') ?>
+                                </span>
                             </td>
                             <td class="<?= PANEL_TD_CLASS ?> max-w-md">
                                 <?php if ($category['opis'] !== null && $category['opis'] !== ''): ?>
@@ -155,7 +147,7 @@ panel_layout_head($user, 'Kategorie — WeFixIT', 'categories');
                                         data-description="<?= htmlspecialchars($category['opis'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                                         Edytuj
                                     </button>
-                                    <button type="button" class="<?= panel_button_classes('secondary') ?>"
+                                    <button type="button" class="<?= panel_button_classes('secondary', true) ?>"
                                         data-category-toggle
                                         data-id="<?= $category['id'] ?>"
                                         data-name="<?= htmlspecialchars($category['nazwa'], ENT_QUOTES, 'UTF-8') ?>"
@@ -168,7 +160,7 @@ panel_layout_head($user, 'Kategorie — WeFixIT', 'categories');
                                             <?= panel_icon('circle-check', 'h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400') ?>
                                         <?php endif; ?>
                                     </button>
-                                    <button type="button" class="<?= panel_button_classes('danger') ?>"
+                                    <button type="button" class="<?= panel_button_classes('danger', true) ?>"
                                         data-category-delete
                                         data-id="<?= $category['id'] ?>"
                                         data-name="<?= htmlspecialchars($category['nazwa'], ENT_QUOTES, 'UTF-8') ?>"
@@ -223,7 +215,7 @@ panel_drawer_start(
                 Dodaj kategorię
             </button>
             <button type="button" id="category-cancel" data-drawer-close
-                class="<?= panel_button_classes('secondary') ?> hidden">
+                class="<?= panel_button_classes('secondary') ?>" hidden>
                 Anuluj edycję
             </button>
         </div>

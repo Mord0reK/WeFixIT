@@ -25,6 +25,13 @@
         ghost: 'inline-flex h-9 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:focus-visible:ring-offset-zinc-900'
     };
 
+    const ICON_BUTTON_CLASSES = {
+        primary: 'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-zinc-900 text-sm font-medium text-white shadow-sm transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 dark:focus-visible:ring-offset-zinc-900',
+        secondary: 'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-zinc-200 bg-white text-sm font-medium text-zinc-700 shadow-sm transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:focus-visible:ring-offset-zinc-900',
+        danger: 'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-red-600 text-sm font-medium text-white shadow-sm transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-red-600 dark:hover:bg-red-500 dark:focus-visible:ring-offset-zinc-900',
+        ghost: 'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:focus-visible:ring-offset-zinc-900'
+    };
+
     const BADGE_STYLES = {
         success: {
             badge: 'inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300',
@@ -46,9 +53,11 @@
 
     const TD_CLASS = 'border-b border-zinc-100 px-4 py-3 align-middle text-zinc-700 dark:border-zinc-800 dark:text-zinc-300';
     const TR_CLASS = 'transition-colors hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40';
-    const INPUT_CLASS = 'flex h-10 w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-950 shadow-xs transition-colors placeholder:text-zinc-400 focus-visible:border-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-200 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50 dark:focus-visible:border-zinc-600 dark:focus-visible:ring-zinc-800';
-    const HINT_CLASS = 'mt-1.5 text-xs text-zinc-500 dark:text-zinc-400';
     const FILTER_DOT_CLASS = 'h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-900 dark:bg-zinc-50';
+    const FILTER_MENU_CLASS = 'panel-filter-scrollbar fixed z-50 hidden max-h-[18.5rem] w-max min-w-56 max-w-[min(24rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain whitespace-normal rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg dark:border-zinc-800 dark:bg-zinc-900';
+    const FILTER_MENU_TITLE_CLASS = 'px-2 pb-1 pt-1 text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+    const FILTER_OPTION_CLASS = 'flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm font-normal normal-case tracking-normal text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800';
+    const FILTER_RADIO_CLASS = 'h-4 w-4 shrink-0 accent-zinc-900 dark:accent-zinc-50';
 
     // Mały pomocnik budowania DOM; teksty zawsze przez textContent.
     function el(tag, className, text) {
@@ -84,12 +93,25 @@
         return svg;
     };
 
-    window.panelButtonClasses = function (variant) {
+    window.panelButtonClasses = function (variant, iconOnly) {
+        if (iconOnly === true) {
+            return ICON_BUTTON_CLASSES[variant] || ICON_BUTTON_CLASSES.primary;
+        }
+
         return BUTTON_CLASSES[variant] || BUTTON_CLASSES.primary;
     };
 
     window.panelTableClasses = function () {
-        return { td: TD_CLASS, tr: TR_CLASS, input: INPUT_CLASS, hint: HINT_CLASS };
+        return { td: TD_CLASS, tr: TR_CLASS };
+    };
+
+    window.panelFilterClasses = function () {
+        return {
+            menu: FILTER_MENU_CLASS,
+            title: FILTER_MENU_TITLE_CLASS,
+            option: FILTER_OPTION_CLASS,
+            radio: FILTER_RADIO_CLASS
+        };
     };
 
     window.panelBadge = function (label, variant) {

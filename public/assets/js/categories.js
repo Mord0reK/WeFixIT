@@ -19,8 +19,6 @@
     const categoryDescription = document.getElementById('category-opis');
     const categoryApi = categoryForm.dataset.api || '';
     const categoriesUrl = page ? page.dataset.categoriesUrl || '' : '';
-    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-    const csrfToken = csrfMeta ? csrfMeta.content : '';
     const classes = window.panelTableClasses();
     const categoryFieldErrors = {
         nazwa: document.getElementById('category-error-nazwa'),
@@ -65,7 +63,7 @@
         categoryId.value = '';
         categoryFormTitle.textContent = 'Dodaj kategorię';
         categorySubmit.textContent = 'Dodaj kategorię';
-        categoryCancel.classList.add('hidden');
+        categoryCancel.hidden = true;
         clearCategoryMessages();
     }
 
@@ -78,8 +76,11 @@
         row.className = classes.tr;
 
         const nameCell = document.createElement('td');
-        nameCell.className = classes.td + ' font-medium text-zinc-900 dark:text-zinc-50';
-        nameCell.textContent = category.nazwa || '';
+        nameCell.className = classes.td;
+        const nameValue = document.createElement('span');
+        nameValue.className = 'font-medium text-zinc-900 dark:text-zinc-50';
+        nameValue.textContent = category.nazwa || '';
+        nameCell.appendChild(nameValue);
         row.appendChild(nameCell);
 
         const descriptionCell = document.createElement('td');
@@ -138,7 +139,7 @@
 
         const toggleButton = document.createElement('button');
         toggleButton.type = 'button';
-        toggleButton.className = window.panelButtonClasses('secondary');
+        toggleButton.className = window.panelButtonClasses('secondary', true);
         toggleButton.setAttribute('data-category-toggle', '1');
         toggleButton.dataset.id = String(category.id);
         toggleButton.dataset.name = name;
@@ -155,7 +156,7 @@
 
         const deleteButton = document.createElement('button');
         deleteButton.type = 'button';
-        deleteButton.className = window.panelButtonClasses('danger');
+        deleteButton.className = window.panelButtonClasses('danger', true);
         deleteButton.setAttribute('data-category-delete', '1');
         deleteButton.dataset.id = String(category.id);
         deleteButton.dataset.name = name;
@@ -254,10 +255,11 @@
             categoryFormError.textContent = 'Nie udało się połączyć z serwerem. Spróbuj ponownie.';
             categoryFormError.classList.remove('hidden');
         } finally {
+            formBusy = false;
+            categorySubmit.disabled = false;
+            categoryCancel.disabled = false;
+
             if (!completed) {
-                formBusy = false;
-                categorySubmit.disabled = false;
-                categoryCancel.disabled = false;
                 categorySubmit.textContent = submitLabel;
             }
         }
@@ -279,7 +281,7 @@
         categoryDescription.value = editButton.dataset.description || '';
         categoryFormTitle.textContent = 'Edytuj kategorię';
         categorySubmit.textContent = 'Zapisz zmiany';
-        categoryCancel.classList.remove('hidden');
+        categoryCancel.hidden = false;
         clearCategoryMessages();
     });
 

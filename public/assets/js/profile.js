@@ -11,8 +11,6 @@
 
     const error = document.getElementById('profile-error');
     const button = form.querySelector('button[type="submit"]');
-    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-    const csrfToken = csrfMeta ? csrfMeta.content : '';
     const fields = ['imie', 'nazwisko', 'email', 'telefon'];
 
     const fieldMessages = Object.fromEntries(

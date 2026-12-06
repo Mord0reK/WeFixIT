@@ -57,7 +57,7 @@ if ($search !== '') {
 
 panel_layout_head($user, 'Usługi — WeFixIT', 'services');
 ?>
-<section class="<?= PANEL_CARD_WIDE_CLASS ?>"
+<section class="<?= PANEL_CARD_CLASS ?>"
     data-api="<?= htmlspecialchars($servicesApi, ENT_QUOTES, 'UTF-8') ?>"
     data-services-url="<?= htmlspecialchars($servicesUrl, ENT_QUOTES, 'UTF-8') ?>">
     <?php
@@ -71,29 +71,19 @@ panel_layout_head($user, 'Usługi — WeFixIT', 'services');
     ?>
 
     <?php if ($services === null): ?>
-        <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+        <div role="alert" class="<?= LAYOUT_ALERT_ERROR_CLASS ?>">
             Nie udało się pobrać listy usług. Spróbuj ponownie później.
         </div>
     <?php else: ?>
-        <form id="services-filter-form" method="get"
-            action="<?= htmlspecialchars($servicesUrl, ENT_QUOTES, 'UTF-8') ?>"
-            class="mb-5 grid grid-cols-1 gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:grid-cols-2">
-            <input type="hidden" name="size" value="<?= $size ?>">
-
-            <div>
-                <label for="services-filter-search" class="<?= LAYOUT_LABEL_CLASS ?>">Szukaj</label>
-                <input id="services-filter-search" name="szukaj" type="search" maxlength="100"
-                    value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>"
-                    placeholder="Nazwa usługi" class="<?= LAYOUT_INPUT_CLASS ?>">
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2 sm:items-end">
-                <button type="submit" class="<?= panel_button_classes('secondary') ?>">Szukaj</button>
-                <a href="<?= htmlspecialchars($servicesUrl, ENT_QUOTES, 'UTF-8') ?>"
-                    data-clear-filters="1"<?= $filtersActive ? '' : ' hidden' ?>
-                    class="<?= panel_button_classes('ghost') ?>">Wyczyść</a>
-            </div>
-        </form>
+        <?php panel_search_form(
+            'services-filter-form',
+            'services-filter-search',
+            $servicesUrl,
+            $search,
+            'Nazwa usługi',
+            $size,
+            $filtersActive
+        ); ?>
 
         <div class="<?= PANEL_TABLE_WRAP_CLASS ?>">
             <table id="services-table" class="<?= PANEL_TABLE_CLASS ?>">
@@ -156,8 +146,10 @@ panel_layout_head($user, 'Usługi — WeFixIT', 'services');
                     <?php endif; ?>
                     <?php foreach ($services as $service): ?>
                         <tr class="<?= PANEL_TR_CLASS ?>">
-                            <td class="<?= PANEL_TD_CLASS ?> font-medium text-zinc-900 dark:text-zinc-50">
-                                <?= htmlspecialchars($service['nazwa'], ENT_QUOTES, 'UTF-8') ?>
+                            <td class="<?= PANEL_TD_CLASS ?>">
+                                <span class="font-medium text-zinc-900 dark:text-zinc-50">
+                                    <?= htmlspecialchars($service['nazwa'], ENT_QUOTES, 'UTF-8') ?>
+                                </span>
                             </td>
                             <td class="<?= PANEL_TD_CLASS ?>">
                                 <?= htmlspecialchars($service['kategoria_nazwa'], ENT_QUOTES, 'UTF-8') ?>
@@ -198,7 +190,7 @@ panel_layout_head($user, 'Usługi — WeFixIT', 'services');
                                         data-duration="<?= $service['czas_trwania_minuty'] ?>">
                                         Edytuj
                                     </button>
-                                    <button type="button" class="<?= panel_button_classes('secondary') ?>"
+                                    <button type="button" class="<?= panel_button_classes('secondary', true) ?>"
                                         data-service-toggle
                                         data-id="<?= $service['id'] ?>"
                                         data-name="<?= htmlspecialchars($service['nazwa'], ENT_QUOTES, 'UTF-8') ?>"
@@ -211,7 +203,7 @@ panel_layout_head($user, 'Usługi — WeFixIT', 'services');
                                             <?= panel_icon('circle-check', 'h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400') ?>
                                         <?php endif; ?>
                                     </button>
-                                    <button type="button" class="<?= panel_button_classes('danger') ?>"
+                                    <button type="button" class="<?= panel_button_classes('danger', true) ?>"
                                         data-service-delete
                                         data-id="<?= $service['id'] ?>"
                                         data-name="<?= htmlspecialchars($service['nazwa'], ENT_QUOTES, 'UTF-8') ?>"
@@ -259,48 +251,47 @@ panel_drawer_start(
             <?= panel_field_error('service-error-opis') ?>
         </div>
 
-        <div class="space-y-4">
-            <div>
-                <span id="service-kategoria-label" class="<?= LAYOUT_LABEL_CLASS ?>">Kategoria</span>
-                <div class="relative" data-filter-dropdown>
-                    <button type="button"
-                        class="<?= LAYOUT_INPUT_CLASS ?> items-center justify-between gap-2 text-left"
-                        data-filter-toggle aria-expanded="false" aria-haspopup="true"
-                        aria-labelledby="service-kategoria-label service-kategoria-value">
-                        <span id="service-kategoria-value"
-                            class="truncate text-zinc-400 dark:text-zinc-500"
-                            data-service-category-value>Wybierz kategorię</span>
-                        <?= panel_icon('chevron-down', 'h-4 w-4 shrink-0 text-zinc-500') ?>
-                    </button>
-                    <div class="<?= PANEL_FILTER_MENU_CLASS ?>" data-filter-menu>
-                        <?php panel_filter_options(
-                            'service-form',
-                            'kategoria_id',
-                            'Kategoria',
-                            $serviceCategoryOptions,
-                            '',
-                            false
-                        ); ?>
-                    </div>
+        <div>
+            <span id="service-kategoria-label" class="<?= LAYOUT_LABEL_CLASS ?>">Kategoria</span>
+            <div class="relative" data-filter-dropdown>
+                <button type="button"
+                    class="<?= LAYOUT_INPUT_CLASS ?> items-center justify-between gap-2 text-left"
+                    data-filter-toggle aria-expanded="false" aria-haspopup="true"
+                    aria-controls="service-kategoria-menu"
+                    aria-labelledby="service-kategoria-label service-kategoria-value">
+                    <span id="service-kategoria-value"
+                        class="truncate text-zinc-400 dark:text-zinc-500"
+                        data-service-category-value>Wybierz kategorię</span>
+                    <?= panel_icon('chevron-down', 'h-4 w-4 shrink-0 text-zinc-500') ?>
+                </button>
+                <div id="service-kategoria-menu" class="<?= PANEL_FILTER_MENU_CLASS ?>" data-filter-menu>
+                    <?php panel_filter_options(
+                        'service-form',
+                        'kategoria_id',
+                        'Kategoria',
+                        $serviceCategoryOptions,
+                        '',
+                        false
+                    ); ?>
                 </div>
-                <?= panel_field_error('service-error-kategoria_id') ?>
             </div>
+            <?= panel_field_error('service-error-kategoria_id') ?>
+        </div>
 
-            <div>
-                <label for="service-cena" class="<?= LAYOUT_LABEL_CLASS ?>">Cena</label>
-                <input id="service-cena" name="cena" type="text" inputmode="decimal" maxlength="12"
-                    placeholder="np. 199,99" required class="<?= LAYOUT_INPUT_CLASS ?>">
-                <p class="<?= LAYOUT_HINT_CLASS ?>">Kropka lub przecinek, maksymalnie 2 miejsca.</p>
-                <?= panel_field_error('service-error-cena') ?>
-            </div>
+        <div>
+            <label for="service-cena" class="<?= LAYOUT_LABEL_CLASS ?>">Cena</label>
+            <input id="service-cena" name="cena" type="text" inputmode="decimal" maxlength="12"
+                placeholder="np. 199,99" required class="<?= LAYOUT_INPUT_CLASS ?>">
+            <p class="<?= LAYOUT_HINT_CLASS ?>">Kropka lub przecinek, maksymalnie 2 miejsca.</p>
+            <?= panel_field_error('service-error-cena') ?>
+        </div>
 
-            <div>
-                <label for="service-czas" class="<?= LAYOUT_LABEL_CLASS ?>">Czas trwania (minuty)</label>
-                <input id="service-czas" name="czas_trwania_minuty" type="number" min="1" max="1440" step="1"
-                    required class="<?= LAYOUT_INPUT_CLASS ?>">
-                <p class="<?= LAYOUT_HINT_CLASS ?>">Od 1 do 1440 minut.</p>
-                <?= panel_field_error('service-error-czas_trwania_minuty') ?>
-            </div>
+        <div>
+            <label for="service-czas" class="<?= LAYOUT_LABEL_CLASS ?>">Czas trwania (minuty)</label>
+            <input id="service-czas" name="czas_trwania_minuty" type="number" min="1" max="1440" step="1"
+                required class="<?= LAYOUT_INPUT_CLASS ?>">
+            <p class="<?= LAYOUT_HINT_CLASS ?>">Od 1 do 1440 minut.</p>
+            <?= panel_field_error('service-error-czas_trwania_minuty') ?>
         </div>
 
         <p id="service-form-error" role="alert" class="hidden text-sm text-red-600 dark:text-red-400"></p>
@@ -310,7 +301,7 @@ panel_drawer_start(
                 Dodaj usługę
             </button>
             <button type="button" id="service-cancel" data-drawer-close
-                class="<?= panel_button_classes('secondary') ?> hidden">
+                class="<?= panel_button_classes('secondary') ?>" hidden>
                 Anuluj edycję
             </button>
         </div>

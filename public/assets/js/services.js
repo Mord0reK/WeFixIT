@@ -23,8 +23,6 @@
     const serviceDuration = document.getElementById('service-czas');
     const serviceApi = serviceForm.dataset.api || '';
     const servicesUrl = page ? page.dataset.servicesUrl || '' : '';
-    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-    const csrfToken = csrfMeta ? csrfMeta.content : '';
     const classes = window.panelTableClasses();
     const serviceFieldErrors = {
         nazwa: document.getElementById('service-error-nazwa'),
@@ -108,7 +106,7 @@
         serviceId.value = '';
         serviceFormTitle.textContent = 'Dodaj usługę';
         serviceSubmit.textContent = 'Dodaj usługę';
-        serviceCancel.classList.add('hidden');
+        serviceCancel.hidden = true;
         clearServiceMessages();
     }
 
@@ -135,8 +133,11 @@
         row.className = classes.tr;
 
         const nameCell = document.createElement('td');
-        nameCell.className = classes.td + ' font-medium text-zinc-900 dark:text-zinc-50';
-        nameCell.textContent = service.nazwa || '';
+        nameCell.className = classes.td;
+        const nameValue = document.createElement('span');
+        nameValue.className = 'font-medium text-zinc-900 dark:text-zinc-50';
+        nameValue.textContent = service.nazwa || '';
+        nameCell.appendChild(nameValue);
         row.appendChild(nameCell);
 
         const categoryCell = document.createElement('td');
@@ -207,7 +208,7 @@
 
         const toggleButton = document.createElement('button');
         toggleButton.type = 'button';
-        toggleButton.className = window.panelButtonClasses('secondary');
+        toggleButton.className = window.panelButtonClasses('secondary', true);
         toggleButton.setAttribute('data-service-toggle', '1');
         toggleButton.dataset.id = String(service.id);
         toggleButton.dataset.name = name;
@@ -224,7 +225,7 @@
 
         const deleteButton = document.createElement('button');
         deleteButton.type = 'button';
-        deleteButton.className = window.panelButtonClasses('danger');
+        deleteButton.className = window.panelButtonClasses('danger', true);
         deleteButton.setAttribute('data-service-delete', '1');
         deleteButton.dataset.id = String(service.id);
         deleteButton.dataset.name = name;
@@ -327,10 +328,11 @@
             serviceFormError.textContent = 'Nie udało się połączyć z serwerem. Spróbuj ponownie.';
             serviceFormError.classList.remove('hidden');
         } finally {
+            formBusy = false;
+            serviceSubmit.disabled = false;
+            serviceCancel.disabled = false;
+
             if (!completed) {
-                formBusy = false;
-                serviceSubmit.disabled = false;
-                serviceCancel.disabled = false;
                 serviceSubmit.textContent = submitLabel;
             }
         }
@@ -367,7 +369,7 @@
         serviceDuration.value = editButton.dataset.duration || '';
         serviceFormTitle.textContent = 'Edytuj usługę';
         serviceSubmit.textContent = 'Zapisz zmiany';
-        serviceCancel.classList.remove('hidden');
+        serviceCancel.hidden = false;
         clearServiceMessages();
     });
 

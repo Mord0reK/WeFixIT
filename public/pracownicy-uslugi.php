@@ -36,7 +36,7 @@ if ($employee === null) {
     panel_layout_head($user, 'Nie znaleziono pracownika — WeFixIT', 'employees');
     $employeesUrlSafe = htmlspecialchars($employeesUrl, ENT_QUOTES, 'UTF-8');
     ?>
-    <section class="<?= PANEL_CARD_WIDE_CLASS ?>">
+    <section class="<?= PANEL_CARD_CLASS ?>">
         <?php
         panel_section_header(
             'Nie znaleziono pracownika',
@@ -74,7 +74,7 @@ foreach ($services ?? [] as $service) {
 
 panel_layout_head($user, 'Usługi pracownika — WeFixIT', 'employees');
 ?>
-<section class="<?= PANEL_CARD_WIDE_CLASS ?>">
+<section class="<?= PANEL_CARD_CLASS ?>">
     <?php
     panel_section_header(
         'Usługi pracownika: ' . $employeeName,
@@ -86,17 +86,17 @@ panel_layout_head($user, 'Usługi pracownika — WeFixIT', 'employees');
     ?>
 
     <?php if (!$employee['aktywny']): ?>
-        <div class="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+        <div class="mb-5 <?= LAYOUT_ALERT_WARNING_CLASS ?>">
             <div class="mb-2"><?= panel_badge('Nieaktywny', 'neutral') ?></div>
             <p>
-                Profil pracownika jest nieaktywny. Przypisania nie będą brane pod uwagę
-                przy rezerwacjach w Etapie 4, ale możesz je nadal edytować — historia pozostaje w bazie.
+                Profil pracownika jest nieaktywny. Przypisania nie są brane pod uwagę
+                przy rezerwacjach, ale możesz je nadal edytować — historia pozostaje w bazie.
             </p>
         </div>
     <?php endif; ?>
 
     <?php if ($services === null || $activeCount === null): ?>
-        <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+        <div role="alert" class="<?= LAYOUT_ALERT_ERROR_CLASS ?>">
             Nie udało się pobrać przypisań usług. Spróbuj ponownie później.
         </div>
     <?php elseif ($services === []): ?>

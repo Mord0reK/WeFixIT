@@ -95,7 +95,7 @@ layout_head('WeFixIT — Serwis komputerowy', LAYOUT_PUBLIC_BODY_CLASS);
             <?php if ($categories === null): ?>
                 <section class="border-t border-zinc-200 py-10 dark:border-zinc-800">
                     <h2 class="text-2xl font-semibold tracking-tight">Co naprawiamy</h2>
-                    <p role="alert" class="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+                    <p role="alert" class="mt-4 <?= LAYOUT_ALERT_ERROR_CLASS ?>">
                         Nie udało się pobrać listy kategorii.
                         <a href="<?= htmlspecialchars($basePath . '/oferta', ENT_QUOTES, 'UTF-8') ?>"
                             class="font-medium underline underline-offset-4">Zobacz ofertę</a>
@@ -118,7 +118,7 @@ layout_head('WeFixIT — Serwis komputerowy', LAYOUT_PUBLIC_BODY_CLASS);
                             ?>
                             <li>
                                 <a href="<?= htmlspecialchars($basePath . '/oferta?kategoria=' . $category['id'], ENT_QUOTES, 'UTF-8') ?>"
-                                    class="block h-full rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition-colors hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-600">
+                                    class="block h-full rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition-colors hover:border-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-600 dark:focus-visible:ring-zinc-700">
                                     <h3 class="font-semibold tracking-tight">
                                         <?= htmlspecialchars($category['nazwa'], ENT_QUOTES, 'UTF-8') ?>
                                     </h3>

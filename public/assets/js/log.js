@@ -92,7 +92,7 @@
                 details.appendChild(summary);
 
                 const pre = document.createElement('pre');
-                pre.className = 'mt-2 text-xs text-zinc-600 dark:text-zinc-300';
+                pre.className = 'mt-2 overflow-x-auto whitespace-pre-wrap break-words text-xs text-zinc-600 dark:text-zinc-300';
                 pre.textContent = detailsJson;
                 details.appendChild(pre);
                 detailsCell.appendChild(details);
