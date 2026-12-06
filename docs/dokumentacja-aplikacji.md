@@ -9,9 +9,6 @@ Aplikacja nie zawiera funkcji, których nie opisano poniżej — rozdział
 [Ograniczenia](#ograniczenia-i-rzeczy-których-aplikacja-nie-robi) wymienia
 wprost, czego aplikacja nie robi.
 
-Zrzuty ekranu, do których odwołuje się tekst (`docs/img/...`), trzeba
-wykonać ręcznie — lista w [img/DO-ZROBIENIA.md](img/DO-ZROBIENIA.md).
-
 ## Spis treści
 
 - [Przegląd i cel](#przegląd-i-cel)
@@ -35,22 +32,18 @@ wykonać ręcznie — lista w [img/DO-ZROBIENIA.md](img/DO-ZROBIENIA.md).
 
 ## Przegląd i cel
 
-WeFixIT obsługuje rezerwacje wizyt w serwisie komputerowym. Publiczna oferta
-(`docs/img/04-oferta-filtr-dostepnosci.png`) pokazuje aktywne usługi;
-zalogowany klient rezerwuje termin w kalendarzu na 14 dni naprzód
-(`docs/img/05-kalendarz-rezerwacji.png`), a po zapisie widzi potwierdzenie
-(`docs/img/06-rezerwacja-po-zapisie.png`). Historię swoich wizyt (wraz
-z historią zmian statusu) klient sprawdza w panelu
-(`docs/img/07-panel-klienta-historia.png`). Pracownik widzi przypisane mu
-wizyty i przesuwa je po maszynie stanów (`docs/img/08-panel-pracownika.png`),
-a administrator zarządza całym serwisem (`docs/img/09-panel-admina.png`)
-i podgląda dane przez phpMyAdmin (`docs/img/10-phpmyadmin-widok.png`).
+WeFixIT obsługuje rezerwacje wizyt w serwisie komputerowym. Publiczna
+oferta pokazuje aktywne usługi; zalogowany klient rezerwuje termin
+w kalendarzu na 14 dni naprzód, a po zapisie widzi potwierdzenie.
+Historię swoich wizyt (wraz z historią zmian statusu) klient sprawdza
+w panelu. Pracownik widzi przypisane mu wizyty i przesuwa je po maszynie
+stanów, a administrator zarządza całym serwisem i podgląda dane przez
+phpMyAdmin.
 
 ## Dla kogo
 
 - **Gość** — przegląda ofertę bez konta; żeby zarezerwować, musi założyć
-  konto (`docs/img/01-rejestracja.png`, `docs/img/03-logowanie.png`) i się
-  zalogować.
+  konto i się zalogować.
 - **Klient** — rezerwuje wizyty, anuluje przyszłe rezerwacje, przegląda
   historię, edytuje profil.
 - **Pracownik** — realizuje przypisane wizyty, zmienia ich statusy.
@@ -111,16 +104,15 @@ pracownika kończy się odmową (strona wymaga roli `klient` lub `admin`).
 
 ## Gość (niezalogowany)
 
-![Logowanie](img/03-logowanie.png) — strona logowania z linkiem
-„Nie pamiętasz hasła?” prowadzącym do resetu hasła.
+Strona logowania zawiera link „Nie pamiętasz hasła?” prowadzący
+do resetu hasła.
 
 1. Otwórz stronę główną `/`. Widzisz przyciski **Zaloguj się**
    i **Zarejestruj się** oraz przycisk **Zaloguj się i zarezerwuj wizytę**.
    Strona pokazuje aktywne kategorie oferty (linki do
    `/oferta?kategoria=…`) i trzy kroki rezerwacji.
 2. Otwórz `/register` i załóż konto klienta: imię, nazwisko, e-mail,
-   telefon, hasło (`docs/img/01-rejestracja.png`). Po rejestracji możesz
-   dostać maila powitalnego (`docs/img/02-mail-potwierdzajacy.png`)
+   telefon, hasło. Po rejestracji możesz dostać maila powitalnego
    — tylko gdy wysyłka maili jest włączona (zobacz [Reset hasła](#reset-hasła)).
 3. Otwórz `/oferta`. Wybierz kategorię (linki **Wszystkie** i nazwy
    kategorii) albo włącz filtr **Tylko z dostępnym wykonawcą**
@@ -130,14 +122,14 @@ pracownika kończy się odmową (strona wymaga roli `klient` lub `admin`).
    ceną, czasem trwania i listą aktywnych wykonawców. Przycisk
    **Zaloguj się, aby zarezerwować** prowadzi do `/login` — gość nie
    zarezerwuje wizyty bez konta.
-5. Otwórz `/login` i zaloguj się (`docs/img/03-logowanie.png`). Po
+5. Otwórz `/login` i zaloguj się. Po
    zalogowaniu nagłówek pokazuje imię i nazwisko z odnośnikiem do panelu
    właściwego dla roli.
 
 ## Klient
 
-![Panel klienta](img/07-panel-klienta-historia.png) — sekcje „Nadchodzące”
-i „Historia” z rozwijaną historią zmian statusu.
+Panel klienta ma sekcje „Nadchodzące” i „Historia” z rozwijaną historią
+zmian statusu.
 
 1. Zaloguj się (`/login`). W nagłówku wybierz odnośnik do panelu
    albo otwórz wprost `/panel`.
@@ -163,8 +155,8 @@ i „Historia” z rozwijaną historią zmian statusu.
 
 ## Pracownik
 
-![Panel pracownika](img/08-panel-pracownika.png) — sekcje „Dzisiaj”,
-„Nadchodzące” i „Historia” z danymi kontaktowymi klienta.
+Panel pracownika ma sekcje „Dzisiaj”, „Nadchodzące” i „Historia”
+z danymi kontaktowymi klienta.
 
 1. Zaloguj się (`/login`) kontem o roli `pracownik` i otwórz `/pracownik`.
 2. Sprawdź sekcje **Dzisiaj**, **Nadchodzące** i **Historia**. Każda wizyta
@@ -183,11 +175,8 @@ więc widzi kartę informacyjną z linkiem do pełnej listy `/rezerwacje`.
 
 ## Administrator
 
-![Panel administratora](img/09-panel-admina.png) — strona startowa
-z liczbą klientów, aktywnych pracowników, usług i rezerwacji.
-
-Strona startowa `/admin` pokazuje tylko statystyki (klienci, aktywni
-pracownicy, usługi w tym aktywne, rezerwacje łącznie i na dziś).
+Strona startowa `/admin` pokazuje tylko statystyki (liczbę klientów,
+aktywnych pracowników, usług i rezerwacji).
 Zarządzanie odbywa się na podstronach:
 
 1. **Kategorie** (`/kategorie`) — lista z wyszukiwaniem i paginacją;
@@ -238,8 +227,7 @@ mailu — w bazie jest tylko jego SHA-256.
    i wysyłany jest mail z linkiem `/reset-hasla?token=…`. Nowa prośba kasuje
    poprzednie nieużyte tokeny, a prośba w ciągu dwóch minut od poprzedniej
    nie tworzy nowego maila.
-3. Kliknij link z maila (`docs/img/02-mail-potwierdzajacy.png` pokazuje
-   przykładowego maila systemowego). Wpisz nowe hasło w drugim formularzu
+3. Kliknij link z maila. Wpisz nowe hasło w drugim formularzu
    i zatwierdź (`POST /api/auth/reset-password`). Zły, zużyty lub wygasły
    token daje wspólny błąd `409`. Udany reset unieważnia wszystkie tokeny
    konta i zapisuje zdarzenie `haslo_zresetowane` w dzienniku.
@@ -248,7 +236,7 @@ mailu — w bazie jest tylko jego SHA-256.
 
 ## Filtrowanie oferty po kategorii i dostępności
 
-Strona `/oferta` (`docs/img/04-oferta-filtr-dostepnosci.png`):
+Strona `/oferta`:
 
 1. **Kategoria** — parametr `kategoria` (np. `/oferta?kategoria=2`).
    Zalogowany użytkownik wybiera kategorię z dropdownu **Kategoria**
@@ -266,8 +254,7 @@ Strona `/oferta` (`docs/img/04-oferta-filtr-dostepnosci.png`):
 
 ## Wybór terminu w kalendarzu
 
-Formularz `/rezerwacja` (`docs/img/05-kalendarz-rezerwacji.png`,
-`docs/img/06-rezerwacja-po-zapisie.png`):
+Formularz `/rezerwacja`:
 
 1. Z listy **Usługa** wybierz usługę (grupowane według kategorii, z ceną
    i czasem trwania). Lista **Pracownik** przebudowuje się do aktywnych
