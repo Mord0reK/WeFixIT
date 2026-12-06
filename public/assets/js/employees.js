@@ -33,8 +33,6 @@
     const usersApi = page.dataset.usersApi || '';
     const employeesUrl = page.dataset.employeesUrl || '';
     const basePath = page.dataset.basePath || '';
-    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-    const csrfToken = csrfMeta ? csrfMeta.content : '';
     const classes = window.panelTableClasses();
     const employeeFieldErrors = {
         uzytkownik_id: document.getElementById('employee-error-uzytkownik_id'),
@@ -81,7 +79,7 @@
         employeeFormTitle.textContent = 'Dodaj pracownika';
         employeeFormHint.textContent = 'Profil zostanie powiązany z istniejącym kontem o roli pracownik.';
         employeeSubmit.textContent = 'Dodaj pracownika';
-        employeeCancel.classList.add('hidden');
+        employeeCancel.hidden = true;
         employeeAccount.disabled = false;
         employeeAccountSelectWrap.classList.remove('hidden');
         employeeAccountReadonlyWrap.classList.add('hidden');
@@ -186,7 +184,7 @@
 
         const toggleButton = document.createElement('button');
         toggleButton.type = 'button';
-        toggleButton.className = window.panelButtonClasses('secondary');
+        toggleButton.className = window.panelButtonClasses('secondary', true);
         toggleButton.setAttribute('data-employee-toggle', '1');
         toggleButton.dataset.id = String(employee.id);
         toggleButton.dataset.name = name;
@@ -205,7 +203,7 @@
 
         const deleteButton = document.createElement('button');
         deleteButton.type = 'button';
-        deleteButton.className = window.panelButtonClasses('danger');
+        deleteButton.className = window.panelButtonClasses('danger', true);
         deleteButton.setAttribute('data-employee-delete', '1');
         deleteButton.dataset.id = String(employee.id);
         deleteButton.dataset.name = name;
@@ -311,22 +309,8 @@
         }
     }
 
-    async function sendEmployeeRequest(method, payload, url) {
-        const response = await fetch(url || employeesApi, {
-            method: method,
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-            body: JSON.stringify(payload)
-        });
-        let data = {};
-
-        try {
-            data = await response.json();
-        } catch {
-            data = {};
-        }
-
-        return { response: response, data: data };
+    function sendEmployeeRequest(method, payload, url) {
+        return window.panelFetchJson(url || employeesApi, method, payload);
     }
 
     if (employeeForm) {
@@ -378,10 +362,11 @@
                 employeeFormError.textContent = 'Nie udało się połączyć z serwerem. Spróbuj ponownie.';
                 employeeFormError.classList.remove('hidden');
             } finally {
+                formBusy = false;
+                employeeSubmit.disabled = false;
+                employeeCancel.disabled = false;
+
                 if (!completed) {
-                    formBusy = false;
-                    employeeSubmit.disabled = false;
-                    employeeCancel.disabled = false;
                     employeeSubmit.textContent = submitLabel;
                 }
             }
@@ -406,7 +391,7 @@
         employeeFormTitle.textContent = 'Edytuj pracownika';
         employeeFormHint.textContent = 'Edytowalne są tylko opis i flaga aktywności.';
         employeeSubmit.textContent = 'Zapisz zmiany';
-        employeeCancel.classList.remove('hidden');
+        employeeCancel.hidden = false;
         employeeAccount.disabled = true;
         employeeAccountSelectWrap.classList.add('hidden');
         employeeAccountReadonlyWrap.classList.remove('hidden');

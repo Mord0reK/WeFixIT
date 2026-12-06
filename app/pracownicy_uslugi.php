@@ -16,18 +16,6 @@ require_once __DIR__ . '/../public/config.php';
 const PRACOWNIK_USLUGI_IDS_ERROR = 'Lista usług musi być tablicą dodatnich liczb całkowitych.';
 const PRACOWNIK_USLUGI_UNAVAILABLE_ERROR = 'Wybór zawiera usługę niedostępną. Przypisać można tylko aktywne usługi.';
 
-function pracownicy_uslugi_db(): ?PDO
-{
-    $pdo = $GLOBALS['pdo'] ?? null;
-
-    if (!$pdo instanceof PDO) {
-        error_log('Brak połączenia z bazą w module przypisań usług.');
-        return null;
-    }
-
-    return $pdo;
-}
-
 // Zwraca unikalne identyfikatory usług albo null, gdy lista ma niepoprawną strukturę.
 function pracownik_uslugi_ids_value(mixed $value): ?array
 {
@@ -54,7 +42,7 @@ function pracownik_uslugi_ids_value(mixed $value): ?array
 // Aktywne usługi oraz nieaktywne, które nadal mają aktywne przypisanie.
 function pracownik_uslugi_state(int $employeeId): ?array
 {
-    $pdo = pracownicy_uslugi_db();
+    $pdo = app_db('przypisań usług');
 
     if ($employeeId <= 0 || $pdo === null) {
         return null;
@@ -108,7 +96,7 @@ function pracownik_uslugi_state(int $employeeId): ?array
 // Licznik bieżących przypisań, spójny z licznikiem na liście pracowników.
 function pracownik_uslugi_active_count(int $employeeId): ?int
 {
-    $pdo = pracownicy_uslugi_db();
+    $pdo = app_db('przypisań usług');
 
     if ($employeeId <= 0 || $pdo === null) {
         return null;
@@ -140,7 +128,7 @@ function pracownik_uslugi_active_count(int $employeeId): ?int
 */
 function pracownik_uslugi_save(int $employeeId, array $serviceIds): array
 {
-    $pdo = pracownicy_uslugi_db();
+    $pdo = app_db('przypisań usług');
     $ids = pracownik_uslugi_ids_value($serviceIds);
 
     if ($employeeId <= 0 || $pdo === null || $ids === null) {

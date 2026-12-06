@@ -19,7 +19,7 @@ panel_layout_head($user, 'Profil — WeFixIT', 'profil');
     <section class="<?= PANEL_CARD_CLASS ?>">
         <?php panel_section_header('Mój profil', 'Edytuj dane kontaktowe swojego konta.'); ?>
 
-        <div class="mb-6 flex items-center gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950/50">
+        <div class="mb-6 flex max-w-2xl items-center gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950/50">
             <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-sm font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
                 <?= htmlspecialchars(panel_user_initials($user), ENT_QUOTES, 'UTF-8') ?>
             </span>
@@ -33,7 +33,7 @@ panel_layout_head($user, 'Profil — WeFixIT', 'profil');
             </div>
         </div>
 
-        <form id="profile-form" action="<?= htmlspecialchars($profileApi, ENT_QUOTES, 'UTF-8') ?>" method="post" class="space-y-4">
+        <form id="profile-form" action="<?= htmlspecialchars($profileApi, ENT_QUOTES, 'UTF-8') ?>" method="post" class="max-w-2xl space-y-4">
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                     <label for="imie" class="<?= LAYOUT_LABEL_CLASS ?>">Imię</label>

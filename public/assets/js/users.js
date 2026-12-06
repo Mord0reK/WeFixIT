@@ -19,20 +19,12 @@
     const employeesApi = page.dataset.employeesApi || '';
     const currentUserId = Number(page.dataset.userId || '0');
     const roleOptions = JSON.parse(page.dataset.roleOptions || '[]');
-    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-    const csrfToken = csrfMeta ? csrfMeta.content : '';
     const form = document.getElementById('users-filter-form');
     const table = document.getElementById('users-table');
     const generalError = document.getElementById('users-error');
     const classes = window.panelTableClasses();
+    const filterClasses = window.panelFilterClasses();
     let busy = false;
-
-    // Literały klas dropdownu roli odpowiadają stałym z app/panel_ui.php,
-    // dzięki czemu wiersze budowane w JS wyglądają jak render serwera.
-    const FILTER_MENU_CLASS = 'panel-filter-scrollbar fixed z-50 hidden max-h-[18.5rem] w-max min-w-56 max-w-[min(24rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain whitespace-normal rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg dark:border-zinc-800 dark:bg-zinc-900';
-    const FILTER_MENU_TITLE_CLASS = 'px-2 pb-1 pt-1 text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500';
-    const FILTER_OPTION_CLASS = 'flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm font-normal normal-case tracking-normal text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800';
-    const FILTER_RADIO_CLASS = 'h-4 w-4 shrink-0 accent-zinc-900 dark:accent-zinc-50';
 
     // Mały pomocnik budowania DOM; teksty zawsze przez textContent.
     function el(tag, className, text) {
@@ -154,15 +146,16 @@
         row.appendChild(statusCell);
 
         const actionsCell = document.createElement('td');
-        actionsCell.className = classes.td;
 
         if (isSelf) {
+            actionsCell.className = classes.td + ' text-right';
             const hint = document.createElement('span');
             hint.className = 'text-xs text-zinc-500 dark:text-zinc-400';
             hint.textContent = 'Nie możesz zmienić roli własnego konta.';
             actionsCell.appendChild(hint);
         } else {
-            const roleWrap = el('div', 'flex flex-col items-start gap-1');
+            actionsCell.className = classes.td;
+            const roleWrap = el('div', 'flex flex-col items-end gap-1');
 
             // Dropdown roli korzysta z mechanizmu menu filtra z panel.js,
             // więc otwieranie i pozycjonowanie obsługuje wspólny skrypt.
@@ -185,10 +178,10 @@
             roleToggle.appendChild(window.panelIcon('chevron-down', 'h-4 w-4 shrink-0'));
             roleDropdown.appendChild(roleToggle);
 
-            const roleMenu = el('div', FILTER_MENU_CLASS);
+            const roleMenu = el('div', filterClasses.menu);
             roleMenu.id = 'user-role-' + id + '-menu';
             roleMenu.setAttribute('data-filter-menu', '1');
-            const menuTitle = el('p', FILTER_MENU_TITLE_CLASS, 'Wybierz nową rolę');
+            const menuTitle = el('p', filterClasses.title, 'Wybierz nową rolę');
             menuTitle.setAttribute('aria-hidden', 'true');
             roleMenu.appendChild(menuTitle);
 
@@ -196,8 +189,8 @@
             fieldset.appendChild(el('legend', 'sr-only', 'Nowa rola konta'));
 
             for (const option of roleOptions) {
-                const optionLabel = el('label', FILTER_OPTION_CLASS);
-                const radio = el('input', FILTER_RADIO_CLASS);
+                const optionLabel = el('label', filterClasses.option);
+                const radio = el('input', filterClasses.radio);
                 radio.type = 'radio';
                 radio.name = 'rola-' + id;
                 radio.value = option.value;
@@ -249,22 +242,8 @@
 
     if (list === null) return;
 
-    async function send(url, payload) {
-        const response = await fetch(url, {
-            method: 'PATCH',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-            body: JSON.stringify(payload)
-        });
-        let data = {};
-
-        try {
-            data = await response.json();
-        } catch {
-            data = {};
-        }
-
-        return { response: response, data: data };
+    function send(url, payload) {
+        return window.panelFetchJson(url, 'PATCH', payload);
     }
 
     // Delegacja na tabeli: wiersze są przebudowywane po każdym odświeżeniu.

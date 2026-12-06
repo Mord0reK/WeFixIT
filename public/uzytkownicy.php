@@ -91,7 +91,7 @@ foreach (UZYTKOWNIK_STATUS_FILTERS as $statusOption) {
 panel_layout_head($user, 'Użytkownicy — WeFixIT', 'users');
 $roleOptionsJson = htmlspecialchars(json_encode($roleOptionsForJs, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
 ?>
-<section id="users-page" class="<?= PANEL_CARD_WIDE_CLASS ?>"
+<section id="users-page" class="<?= PANEL_CARD_CLASS ?>"
     data-api="<?= htmlspecialchars($usersApi, ENT_QUOTES, 'UTF-8') ?>"
     data-employees-api="<?= htmlspecialchars($employeesApi, ENT_QUOTES, 'UTF-8') ?>"
     data-user-id="<?= (int) $user['id'] ?>"
@@ -107,29 +107,19 @@ $roleOptionsJson = htmlspecialchars(json_encode($roleOptionsForJs, JSON_UNESCAPE
     ?>
 
     <?php if ($users === null): ?>
-        <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+        <div role="alert" class="<?= LAYOUT_ALERT_ERROR_CLASS ?>">
             Nie udało się pobrać listy użytkowników. Spróbuj ponownie później.
         </div>
     <?php else: ?>
-        <form id="users-filter-form" method="get"
-            action="<?= htmlspecialchars($usersUrl, ENT_QUOTES, 'UTF-8') ?>"
-            class="mb-5 grid grid-cols-1 gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:grid-cols-2">
-            <input type="hidden" name="size" value="<?= $size ?>">
-
-            <div>
-                <label for="users-filter-search" class="<?= LAYOUT_LABEL_CLASS ?>">Szukaj</label>
-                <input id="users-filter-search" name="szukaj" type="search" maxlength="100"
-                    value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>"
-                    placeholder="Imię, nazwisko lub e-mail" class="<?= LAYOUT_INPUT_CLASS ?>">
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2 sm:items-end">
-                <button type="submit" class="<?= panel_button_classes('secondary') ?>">Szukaj</button>
-                <a href="<?= htmlspecialchars($usersUrl, ENT_QUOTES, 'UTF-8') ?>"
-                    data-clear-filters="1"<?= $hasFilters ? '' : ' hidden' ?>
-                    class="<?= panel_button_classes('ghost') ?>">Wyczyść</a>
-            </div>
-        </form>
+        <?php panel_search_form(
+            'users-filter-form',
+            'users-filter-search',
+            $usersUrl,
+            $search,
+            'Imię, nazwisko lub e-mail',
+            $size,
+            $hasFilters
+        ); ?>
 
         <div class="<?= PANEL_TABLE_WRAP_CLASS ?>">
             <table id="users-table" class="<?= PANEL_TABLE_CLASS ?>">
@@ -230,13 +220,15 @@ $roleOptionsJson = htmlspecialchars(json_encode($roleOptionsForJs, JSON_UNESCAPE
                                     $managedUser['aktywny'] ? 'success' : 'neutral'
                                 ) ?>
                             </td>
-                            <td class="<?= PANEL_TD_CLASS ?>">
-                                <?php if ($isSelf): ?>
+                            <?php if ($isSelf): ?>
+                                <td class="<?= PANEL_TD_CLASS ?> text-right">
                                     <span class="text-xs text-zinc-500 dark:text-zinc-400">
                                         Nie możesz zmienić roli własnego konta.
                                     </span>
-                                <?php else: ?>
-                                    <div class="flex flex-col items-start gap-1">
+                                </td>
+                            <?php else: ?>
+                                <td class="<?= PANEL_TD_CLASS ?>">
+                                    <div class="flex flex-col items-end gap-1">
                                         <?php
                                         // Dropdown roli wykorzystuje mechanizm menu filtra
                                         // z nagłówków tabel, więc pozycjonowaniem i animacją
@@ -278,8 +270,8 @@ $roleOptionsJson = htmlspecialchars(json_encode($roleOptionsForJs, JSON_UNESCAPE
                                         </div>
                                         <?= panel_field_error('user-error-rola-' . $managedUserId) ?>
                                     </div>
+                                    </td>
                                 <?php endif; ?>
-                            </td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

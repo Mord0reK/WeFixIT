@@ -62,8 +62,8 @@
         'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'
     ];
     const slotIdleClass = 'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-700 shadow-sm transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:focus-visible:ring-offset-zinc-900';
-    const slotActiveClass = 'inline-flex h-9 items-center justify-center gap-2 rounded-md bg-zinc-900 px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 dark:focus-visible:ring-offset-zinc-900';
-    const calendarDayIdleClass = 'mx-auto inline-flex h-8 w-8 items-center justify-center rounded-md text-sm text-zinc-700 transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 dark:text-zinc-200 dark:hover:bg-zinc-800';
+    const slotActiveClass = 'inline-flex h-9 items-center justify-center gap-2 rounded-md bg-zinc-900 px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 dark:focus-visible:ring-offset-zinc-900';
+    const calendarDayIdleClass = 'mx-auto inline-flex h-8 w-8 items-center justify-center rounded-md text-sm text-zinc-700 transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:focus-visible:ring-zinc-700';
     const calendarDayActiveClass = 'mx-auto inline-flex h-8 w-8 items-center justify-center rounded-md text-sm bg-zinc-900 text-white transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200';
     const calendarDayDisabledClass = 'mx-auto inline-flex h-8 w-8 items-center justify-center rounded-md text-sm text-zinc-400 disabled:cursor-not-allowed disabled:opacity-50 dark:text-zinc-500';
     const defaultCalendarHint = calendarSelected ? calendarSelected.textContent : '';
@@ -163,9 +163,6 @@
             return;
         }
 
-        const list = document.createElement('div');
-        list.className = 'flex flex-wrap gap-2';
-
         for (const slot of slots) {
             const start = slot && typeof slot.start === 'string' ? slot.start : '';
 
@@ -179,7 +176,7 @@
             button.addEventListener('click', function () {
                 selectedStart = start;
 
-                for (const item of list.querySelectorAll('button')) {
+                for (const item of slotsContainer.querySelectorAll('button')) {
                     const active = item === button;
 
                     item.className = active ? slotActiveClass : slotIdleClass;
@@ -189,15 +186,14 @@
                 setSubmitState();
             });
 
-            list.appendChild(button);
+            slotsContainer.appendChild(button);
         }
 
-        if (list.children.length === 0) {
+        if (slotsContainer.children.length === 0) {
             showSlotMessage('Brak wolnych terminów w tym dniu. Wybierz inną datę.');
             return;
         }
 
-        slotsContainer.appendChild(list);
         setSubmitState();
     }
 
@@ -416,12 +412,6 @@
     employeeSelect.addEventListener('change', function () {
         clearErrors();
         invalidateSlots('Wybierz datę, aby zobaczyć wolne terminy.');
-        loadSlots();
-    });
-
-    dateInput.addEventListener('change', function () {
-        clearErrors();
-        invalidateSlots('Wybierz usługę, pracownika i datę.');
         loadSlots();
     });
 

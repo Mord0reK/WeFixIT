@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 /*
-    Klatki kluczowe powiadomień (toastów). Czasy i taktowanie nadaje JavaScript
-    (style inline), tutaj trzymamy same animacje.
+    Animacje powiadomień (toastów). Klasy dodaje JavaScript, a wyłączają się
+    automatycznie przy prefers-reduced-motion.
 */
 @keyframes toast-in {
     from {
@@ -32,6 +32,26 @@
     }
     to {
         width: 0;
+    }
+}
+
+.app-toast-in {
+    animation: toast-in 200ms ease-out;
+}
+
+.app-toast-out {
+    animation: toast-out 150ms ease-in forwards;
+}
+
+.app-toast-progress {
+    animation: toast-progress 5000ms linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-toast-in,
+    .app-toast-out,
+    .app-toast-progress {
+        animation: none;
     }
 }
 

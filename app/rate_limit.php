@@ -20,18 +20,6 @@ const RATE_LIMIT_WINDOW_MINUTES = 15;
 const RATE_LIMIT_EMAIL_MAX = 10;
 const RATE_LIMIT_IP_MAX = 20;
 
-function rate_limit_db(): ?PDO
-{
-    $pdo = $GLOBALS['pdo'] ?? null;
-
-    if (!$pdo instanceof PDO) {
-        error_log('Brak połączenia z bazą w module limitu logowania.');
-        return null;
-    }
-
-    return $pdo;
-}
-
 function rate_limit_email_hash(string $email): string
 {
     return hash('sha256', mb_strtolower(trim($email)));
@@ -44,7 +32,7 @@ function rate_limit_ip_hash(string $ip): string
 
 function rate_limit_cleanup(): void
 {
-    $pdo = rate_limit_db();
+    $pdo = app_db('limitu logowania');
 
     if ($pdo === null) {
         return;
@@ -64,7 +52,7 @@ function rate_limit_cleanup(): void
 
 function rate_limit_record_failure(string $emailHash, string $ipHash): void
 {
-    $pdo = rate_limit_db();
+    $pdo = app_db('limitu logowania');
 
     if ($pdo === null) {
         return;
@@ -111,7 +99,7 @@ function rate_limit_ip_count(PDO $pdo, string $ipHash): int
 
 function rate_limit_is_limited(string $emailHash, string $ipHash): bool
 {
-    $pdo = rate_limit_db();
+    $pdo = app_db('limitu logowania');
 
     if ($pdo === null) {
         return false;
@@ -129,7 +117,7 @@ function rate_limit_is_limited(string $emailHash, string $ipHash): bool
 // Zwraca czas do odblokowania najstarszej próby, która utrzymuje limit.
 function rate_limit_retry_after(string $emailHash, string $ipHash): int
 {
-    $pdo = rate_limit_db();
+    $pdo = app_db('limitu logowania');
 
     if ($pdo === null) {
         return RATE_LIMIT_WINDOW_MINUTES * 60;
@@ -174,7 +162,7 @@ function rate_limit_retry_after(string $emailHash, string $ipHash): int
 
 function rate_limit_clear_email(string $emailHash): void
 {
-    $pdo = rate_limit_db();
+    $pdo = app_db('limitu logowania');
 
     if ($pdo === null) {
         return;

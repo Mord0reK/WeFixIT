@@ -25,11 +25,6 @@ function auth_user_id(): ?int
     return $userId;
 }
 
-function is_logged_in(): bool
-{
-    return auth_user_id() !== null;
-}
-
 // Dane użytkownika pamiętamy na czas jednego żądania; $fresh wymusza odczyt z bazy.
 function current_user(bool $fresh = false): ?array
 {

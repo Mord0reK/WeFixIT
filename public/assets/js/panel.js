@@ -1,14 +1,33 @@
 /*
     Wspólne skrypty panelu: sidebar, filtry, wysuwane panele, dialog
-    potwierdzenia i wylogowanie.
+    potwierdzenia, wylogowanie i wspólny helper żądań JSON.
 
     Plik obsługuje wyłącznie elementy wspólne dla wszystkich stron panelu.
     Skrypty konkretnych widoków ładują się po nim i korzystają z funkcji
-    window.panelOpenDrawer, window.panelCloseDrawer i window.panelConfirm.
+    window.panelCloseDrawer, window.panelConfirm i window.panelFetchJson.
 */
 (function () {
     const csrfMeta = document.querySelector('meta[name="csrf-token"]');
     const csrfToken = csrfMeta ? csrfMeta.content : '';
+
+    // Wspólny helper żądań JSON dla widoków panelu: dokleja X-CSRF-Token i bezpiecznie parsuje odpowiedź.
+    window.panelFetchJson = async function (url, method, payload) {
+        const response = await fetch(url, {
+            method: method,
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+            body: JSON.stringify(payload)
+        });
+        let data = {};
+
+        try {
+            data = await response.json();
+        } catch {
+            data = {};
+        }
+
+        return { response: response, data: data };
+    };
 
     const sidebar = document.getElementById('sidebar');
     const toggle = document.getElementById('sidebar-toggle');
@@ -58,7 +77,7 @@
             groupToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
 
             if (groupIcon) {
-                groupIcon.style.transform = collapsed ? 'rotate(-90deg)' : '';
+                groupIcon.classList.toggle('-rotate-90', collapsed);
             }
         };
 
@@ -306,7 +325,6 @@
         }, drawerCloseDelay);
     }
 
-    window.panelOpenDrawer = openPanelDrawer;
     window.panelCloseDrawer = closePanelDrawer;
 
     /*

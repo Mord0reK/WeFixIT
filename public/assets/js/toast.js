@@ -7,6 +7,7 @@
     dole pokazuje pozostały czas. Animacje pomijamy przy prefers-reduced-motion.
 */
 (function () {
+    // Musi odpowiadać czasowi animacji .app-toast-progress w input.css.
     const DURATION = 5000;
     const LEAVE_MS = 200;
 
@@ -19,9 +20,9 @@
     // Pełne nazwy klas są literałami, żeby Tailwind je wykrył przy budowaniu CSS.
     const TYPES = {
         success: {
-            border: 'border-green-500',
-            icon: 'text-green-600 dark:text-green-400',
-            bar: 'bg-green-500',
+            border: 'border-emerald-500',
+            icon: 'text-emerald-600 dark:text-emerald-400',
+            bar: 'bg-emerald-500',
         },
         error: {
             border: 'border-red-500',
@@ -42,7 +43,8 @@
             return;
         }
 
-        toast.style.animation = 'toast-out 0.15s ease-in forwards';
+        toast.classList.remove('app-toast-in');
+        toast.classList.add('app-toast-out');
         window.setTimeout(function () {
             toast.remove();
         }, LEAVE_MS);
@@ -62,7 +64,7 @@
         toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
 
         if (!reduceMotion) {
-            toast.style.animation = 'toast-in 0.2s ease-out';
+            toast.classList.add('app-toast-in');
         }
 
         const body = document.createElement('div');
@@ -85,11 +87,7 @@
         body.append(iconWrap, text, close);
 
         const bar = document.createElement('div');
-        bar.className = 'h-0.5 ' + style.bar;
-
-        if (!reduceMotion) {
-            bar.style.animation = 'toast-progress ' + DURATION + 'ms linear forwards';
-        }
+        bar.className = 'h-0.5 ' + style.bar + (reduceMotion ? '' : ' app-toast-progress');
 
         toast.append(body, bar);
         toast.addEventListener('click', function () {

@@ -96,3 +96,18 @@ try {
     error_log('Połączenie z bazą nieudane: ' . $e->getMessage());
     $bazaErr = true;
 }
+
+// Wspólny dostęp do połączenia PDO dla modułów aplikacji.
+function app_db(string $module = ''): ?PDO
+{
+    $pdo = $GLOBALS['pdo'] ?? null;
+
+    if (!$pdo instanceof PDO) {
+        $suffix = $module !== '' ? ' w module ' . $module : '';
+        error_log('Brak połączenia z bazą' . $suffix . '.');
+        return null;
+    }
+
+    return $pdo;
+}
+

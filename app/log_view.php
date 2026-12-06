@@ -54,18 +54,6 @@ const LOG_VIEW_OBJECT_TYPES = [
     'rezerwacja',
 ];
 
-function log_view_db(): ?PDO
-{
-    $pdo = $GLOBALS['pdo'] ?? null;
-
-    if (!$pdo instanceof PDO) {
-        error_log('Brak połączenia z bazą w module dziennika zdarzeń.');
-        return null;
-    }
-
-    return $pdo;
-}
-
 function log_view_filter_action(mixed $value): string
 {
     return is_string($value) && in_array($value, LOG_VIEW_ACTIONS, true) ? $value : '';
@@ -83,23 +71,7 @@ function log_view_filter_object_type(mixed $value): string
 
 function log_view_filter_date(mixed $value): ?string
 {
-    if (!is_string($value)) {
-        return null;
-    }
-
-    $value = trim($value);
-
-    if (preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value) !== 1) {
-        return null;
-    }
-
-    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-
-    if ($date === false || $date->format('Y-m-d') !== $value) {
-        return null;
-    }
-
-    return $value;
+    return pagination_date_value($value);
 }
 
 function log_view_filter_date_end(string $date): string
@@ -142,7 +114,7 @@ function log_view_row(array $row): array
 
 function log_view_list(array $filters = [], int $page = 1, int $size = 25): ?array
 {
-    $pdo = log_view_db();
+    $pdo = app_db('dziennika zdarzeń');
 
     if ($pdo === null) {
         return null;

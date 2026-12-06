@@ -16,7 +16,6 @@ require_once __DIR__ . '/panel_ui.php';
 // elementów takich jak tabele czy karty statystyk.
 const PANEL_BODY_CLASS = 'min-h-screen bg-zinc-50 text-zinc-950 antialiased dark:bg-zinc-950 dark:text-zinc-50';
 const PANEL_CARD_CLASS = 'w-full';
-const PANEL_CARD_WIDE_CLASS = 'w-full';
 
 // Stany pozycji menu trzymamy jako pełne literały, żeby Tailwind wykrył klasy.
 const PANEL_ACTIVE_ITEM_CLASS = 'bg-zinc-100 text-zinc-900 dark:bg-zinc-800/80 dark:text-zinc-50';
@@ -219,7 +218,7 @@ function panel_menu_link(array $item, string $active): void
     <li>
         <a href="<?= htmlspecialchars($item['href'], ENT_QUOTES, 'UTF-8') ?>"
             title="<?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?>"
-            class="group/item flex items-center gap-3 rounded-md px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 <?= $itemClass ?>"
+            class="group/item flex items-center gap-3 rounded-md px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 dark:focus-visible:ring-zinc-700 <?= $itemClass ?>"
             <?= $isActive ? 'aria-current="page"' : '' ?>>
             <?= panel_icon($item['icon'], $iconClass) ?>
             <span class="truncate">
@@ -275,7 +274,7 @@ function panel_layout_head(array $user, string $title, string $active): void
         <aside id="sidebar"
             class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col border-r border-zinc-200 bg-white transition-transform duration-200 ease-out lg:sticky lg:top-0 lg:bottom-auto lg:h-screen lg:translate-x-0 dark:border-zinc-800 dark:bg-zinc-950">
             <div class="flex h-16 shrink-0 items-center gap-2.5 border-b border-zinc-200 px-4 dark:border-zinc-800">
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-white shadow-sm dark:bg-zinc-50 dark:text-zinc-900">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-white shadow-sm dark:bg-zinc-50 dark:text-zinc-900">
                     <?= layout_logo('h-5 w-5') ?>
                 </span>
                 <span class="min-w-0 flex-1">
@@ -304,7 +303,7 @@ function panel_layout_head(array $user, string $title, string $active): void
                         data-group-key="<?= $groupKey ?>">
                         <button type="button" data-sidebar-group-toggle aria-expanded="true"
                             aria-controls="<?= $groupId ?>"
-                            class="mb-1.5 flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-[11px] font-medium uppercase tracking-wider text-zinc-400 transition-colors hover:text-zinc-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 dark:text-zinc-500 dark:hover:text-zinc-300">
+                            class="mb-1.5 flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-xs font-medium uppercase tracking-wider text-zinc-500 transition-colors hover:text-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 dark:text-zinc-400 dark:hover:text-zinc-200 dark:focus-visible:ring-zinc-700">
                             <span class="truncate"><?= htmlspecialchars((string) $groupLabel, ENT_QUOTES, 'UTF-8') ?></span>
                             <?= panel_icon('chevron-down', 'h-3.5 w-3.5 shrink-0 transition-transform duration-200') ?>
                         </button>
@@ -348,7 +347,7 @@ function panel_layout_head(array $user, string $title, string $active): void
             <main class="flex-1 p-4 sm:p-6 lg:p-8">
                 <div class="mb-4 lg:hidden">
                     <button id="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Otwórz menu"
-                        class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 shadow-sm transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50">
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 shadow-sm transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:focus-visible:ring-zinc-700">
                         <?= panel_icon('menu', 'h-5 w-5') ?>
                     </button>
                 </div>

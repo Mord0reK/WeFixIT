@@ -82,20 +82,8 @@ if ($search !== '') {
 
 $exportParams = ['typ' => 'rezerwacje'] + array_diff_key($paginationParams, ['size' => true]);
 $exportUrl = $basePath . '/eksport?' . http_build_query($exportParams);
-$statusLabels = [
-    'oczekujaca' => 'Oczekująca',
-    'potwierdzona' => 'Potwierdzona',
-    'w_trakcie' => 'W trakcie',
-    'zrealizowana' => 'Zrealizowana',
-    'anulowana' => 'Anulowana',
-];
-$statusVariants = [
-    'oczekujaca' => 'warning',
-    'potwierdzona' => 'neutral',
-    'w_trakcie' => 'warning',
-    'zrealizowana' => 'success',
-    'anulowana' => 'danger',
-];
+$statusLabels = array_map(static fn (array $meta): string => $meta['label'], REZERWACJA_STATUS_META);
+$statusVariants = array_map(static fn (array $meta): string => $meta['variant'], REZERWACJA_STATUS_META);
 $targetLabels = [
     'oczekujaca' => 'Cofnij anulowanie',
     'potwierdzona' => 'Potwierdź',
@@ -165,7 +153,7 @@ foreach (REZERWACJA_STATUSES as $statusOption) {
 panel_layout_head($user, 'Rezerwacje — WeFixIT', 'reservations');
 $statusesJson = htmlspecialchars(json_encode($statusesForJs, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
 ?>
-<section id="reservations-page" class="<?= PANEL_CARD_WIDE_CLASS ?>"
+<section id="reservations-page" class="<?= PANEL_CARD_CLASS ?>"
     data-api="<?= htmlspecialchars($reservationsApi, ENT_QUOTES, 'UTF-8') ?>"
     data-reservations-url="<?= htmlspecialchars($reservationsUrl, ENT_QUOTES, 'UTF-8') ?>"
     data-statuses="<?= $statusesJson ?>">
@@ -180,30 +168,20 @@ $statusesJson = htmlspecialchars(json_encode($statusesForJs, JSON_UNESCAPED_UNIC
     ?>
 
     <?php if ($reservations === null): ?>
-        <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+        <div role="alert" class="<?= LAYOUT_ALERT_ERROR_CLASS ?>">
             Nie udało się pobrać listy rezerwacji. Spróbuj ponownie później.
         </div>
     <?php else: ?>
-        <form id="reservations-filter-form" method="get"
-            action="<?= htmlspecialchars($reservationsUrl, ENT_QUOTES, 'UTF-8') ?>"
-            class="mb-5 grid grid-cols-1 gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:grid-cols-2">
-            <input type="hidden" name="kierunek" value="<?= htmlspecialchars($sortDirection, ENT_QUOTES, 'UTF-8') ?>">
-            <input type="hidden" name="size" value="<?= $size ?>">
-
-            <div>
-                <label for="reservations-filter-search" class="<?= LAYOUT_LABEL_CLASS ?>">Szukaj</label>
-                <input id="reservations-filter-search" name="szukaj" type="search" maxlength="100"
-                    value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>"
-                    placeholder="Nazwisko klienta lub pracownika" class="<?= LAYOUT_INPUT_CLASS ?>">
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2 sm:items-end">
-                <button type="submit" class="<?= panel_button_classes('secondary') ?>">Szukaj</button>
-                <a href="<?= htmlspecialchars($reservationsUrl, ENT_QUOTES, 'UTF-8') ?>"
-                    data-clear-filters="1"<?= $filtersActive ? '' : ' hidden' ?>
-                    class="<?= panel_button_classes('ghost') ?>">Wyczyść</a>
-            </div>
-        </form>
+        <?php panel_search_form(
+            'reservations-filter-form',
+            'reservations-filter-search',
+            $reservationsUrl,
+            $search,
+            'Nazwisko klienta lub pracownika',
+            $size,
+            $filtersActive,
+            ['kierunek' => $sortDirection]
+        ); ?>
 
         <div class="<?= PANEL_TABLE_WRAP_CLASS ?>">
             <table id="reservations-table" class="<?= PANEL_TABLE_CLASS ?>">
@@ -310,12 +288,12 @@ $statusesJson = htmlspecialchars(json_encode($statusesForJs, JSON_UNESCAPED_UNIC
                         $targets = rezerwacja_transition_targets($currentStatus);
                         ?>
                         <tr class="<?= PANEL_TR_CLASS ?>" data-reservation-row>
-                            <td class="<?= PANEL_TD_CLASS ?> whitespace-nowrap">
-                                <span class="block font-medium text-zinc-900 dark:text-zinc-50">
+                            <td class="<?= PANEL_TD_CLASS ?>">
+                                <span class="block whitespace-nowrap font-medium text-zinc-900 dark:text-zinc-50">
                                     <?= htmlspecialchars($startLabel . '–' . $endLabel, ENT_QUOTES, 'UTF-8') ?>
                                 </span>
                                 <?php if ($reservation['komentarz_klienta'] !== null): ?>
-                                    <span class="mt-0.5 block max-w-xs text-xs text-zinc-500 dark:text-zinc-400">
+                                    <span class="mt-0.5 block max-w-xs break-words text-xs text-zinc-500 dark:text-zinc-400">
                                         <?= htmlspecialchars($reservation['komentarz_klienta'], ENT_QUOTES, 'UTF-8') ?>
                                     </span>
                                 <?php endif; ?>

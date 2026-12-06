@@ -45,18 +45,11 @@ if ($method === 'GET') {
     json_response(200, [
         'success' => true,
         'uzytkownicy' => $result['items'],
-        'paginacja' => [
-            'strona' => $result['page'],
-            'rozmiar' => $result['size'],
-            'stron' => $result['pages'],
-            'razem' => $result['total'],
-        ],
+        'paginacja' => pagination_meta($result),
     ]);
 }
 
-if (!csrf_verify(csrf_token_from_request())) {
-    json_response(403, ['error' => 'Sesja formularza wygasła. Odśwież stronę i spróbuj ponownie.']);
-}
+csrf_require_header();
 
 $data = json_read_body();
 $errors = uzytkownik_change_errors($data);
@@ -66,11 +59,6 @@ if ($errors !== []) {
 }
 
 $targetId = (int) $data['id'];
-
-if (uzytkownik_find_by_id($targetId) === null) {
-    json_response(404, ['error' => 'Nie znaleziono użytkownika.']);
-}
-
 $result = uzytkownik_update($targetId, $data, (int) $user['id']);
 
 if ($result['status'] === 'not_found') {

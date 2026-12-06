@@ -22,9 +22,7 @@ if (!in_array($user['rola'] ?? '', ['pracownik', 'admin'], true)) {
     json_response(403, ['error' => 'Brak uprawnień do zarządzania wizytami pracownika.']);
 }
 
-if (!csrf_verify(csrf_token_from_request())) {
-    json_response(403, ['error' => 'Sesja formularza wygasła. Odśwież stronę i spróbuj ponownie.']);
-}
+csrf_require_header();
 
 $employeeId = employee_profile_id((int) $user['id']);
 
@@ -55,6 +53,10 @@ if ($result['status'] === 'invalid_transition') {
         'error' => 'Nieprawidłowe dane rezerwacji.',
         'errors' => ['status' => REZERWACJA_TRANSITION_ERROR],
     ]);
+}
+
+if ($result['status'] === 'conflict') {
+    json_response(409, ['error' => 'Termin rezerwacji jest już zajęty.']);
 }
 
 if ($result['status'] !== 'ok') {

@@ -18,18 +18,6 @@ const REZERWACJA_HISTORY_ACTIONS = [
     'rezerwacja_anulowana_klient',
 ];
 
-function rezerwacje_historia_db(): ?PDO
-{
-    $pdo = $GLOBALS['pdo'] ?? null;
-
-    if (!$pdo instanceof PDO) {
-        error_log('Brak połączenia z bazą w module historii rezerwacji.');
-        return null;
-    }
-
-    return $pdo;
-}
-
 function reservation_history_row(array $row): array
 {
     return [
@@ -44,21 +32,6 @@ function reservation_history_row(array $row): array
     ];
 }
 
-function reservation_history(int $reservationId): ?array
-{
-    if ($reservationId <= 0) {
-        return [];
-    }
-
-    $batch = reservation_history_batch([$reservationId]);
-
-    if ($batch === null) {
-        return null;
-    }
-
-    return $batch[$reservationId] ?? [];
-}
-
 /*
     Pobiera historię wielu rezerwacji w jednym zapytaniu, żeby widoki list nie
     wykonywały osobnego SELECT w pętli (N+1). Dla pustej listy zwraca pustą
@@ -69,14 +42,10 @@ function reservation_history_batch(array $reservationIds): ?array
     $ids = [];
 
     foreach ($reservationIds as $id) {
-        if (is_int($id) && $id > 0) {
-            $ids[] = $id;
-        } elseif (is_string($id) && $id !== '' && ctype_digit($id)) {
-            $parsed = (int) $id;
+        $parsed = pagination_positive_int($id);
 
-            if ($parsed > 0) {
-                $ids[] = $parsed;
-            }
+        if ($parsed !== null) {
+            $ids[] = $parsed;
         }
     }
 
@@ -86,13 +55,14 @@ function reservation_history_batch(array $reservationIds): ?array
 
     sort($ids);
     $ids = array_values(array_unique($ids));
-    $pdo = rezerwacje_historia_db();
+    $pdo = app_db('historii rezerwacji');
 
     if ($pdo === null) {
         return null;
     }
 
-    $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+    $actionPlaceholders = implode(', ', array_fill(0, count(REZERWACJA_HISTORY_ACTIONS), '?'));
+    $idPlaceholders = implode(', ', array_fill(0, count($ids), '?'));
 
     try {
         $statement = $pdo->prepare(
@@ -109,16 +79,11 @@ function reservation_history_batch(array $reservationIds): ?array
              FROM log_zdarzen l
              LEFT JOIN uzytkownicy u ON u.id = l.aktor_id
              WHERE l.obiekt_typ = 'rezerwacja'
-               AND l.akcja IN (
-                   'rezerwacja_utworzona',
-                   'rezerwacja_status_zmieniony',
-                   'rezerwacja_anulowana',
-                   'rezerwacja_anulowana_klient'
-               )
-               AND l.obiekt_id IN ($placeholders)
+               AND l.akcja IN ($actionPlaceholders)
+               AND l.obiekt_id IN ($idPlaceholders)
              ORDER BY l.utworzono ASC, l.id ASC"
         );
-        $statement->execute($ids);
+        $statement->execute(array_merge(REZERWACJA_HISTORY_ACTIONS, $ids));
         $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
     } catch (PDOException $e) {
         error_log('Nie udało się pobrać historii rezerwacji: ' . $e->getMessage());

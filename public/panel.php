@@ -35,13 +35,7 @@ if (is_array($reservations)) {
     }
 }
 
-$statusMeta = [
-    'oczekujaca' => ['label' => 'Oczekująca', 'variant' => 'warning'],
-    'potwierdzona' => ['label' => 'Potwierdzona', 'variant' => 'default'],
-    'w_trakcie' => ['label' => 'W trakcie', 'variant' => 'warning'],
-    'zrealizowana' => ['label' => 'Zrealizowana', 'variant' => 'success'],
-    'anulowana' => ['label' => 'Anulowana', 'variant' => 'danger'],
-];
+$statusMeta = REZERWACJA_STATUS_META;
 
 /*
     Tabela jest wspólna dla obu sekcji, żeby nagłówki i formatowanie pozostały
@@ -64,6 +58,7 @@ function client_panel_reservation_table(
                     <th scope="col" class="<?= PANEL_TH_CLASS ?>">Godzina</th>
                     <th scope="col" class="<?= PANEL_TH_CLASS ?>">Cena</th>
                     <th scope="col" class="<?= PANEL_TH_CLASS ?>">Status</th>
+                    <th scope="col" class="<?= PANEL_TH_CLASS ?> text-right">Akcje</th>
                 </tr>
             </thead>
             <tbody>
@@ -96,8 +91,10 @@ function client_panel_reservation_table(
                         : [];
                     ?>
                     <tr class="<?= PANEL_TR_CLASS ?>">
-                        <td class="<?= PANEL_TD_CLASS ?> font-medium text-zinc-900 dark:text-zinc-50">
-                            <?= htmlspecialchars($serviceLabel, ENT_QUOTES, 'UTF-8') ?>
+                        <td class="<?= PANEL_TD_CLASS ?>">
+                            <span class="font-medium text-zinc-900 dark:text-zinc-50">
+                                <?= htmlspecialchars($serviceLabel, ENT_QUOTES, 'UTF-8') ?>
+                            </span>
                         </td>
                         <td class="<?= PANEL_TD_CLASS ?>">
                             <?= htmlspecialchars($employeeLabel, ENT_QUOTES, 'UTF-8') ?>
@@ -113,20 +110,26 @@ function client_panel_reservation_table(
                         </td>
                         <td class="<?= PANEL_TD_CLASS ?>">
                             <?= panel_badge($meta['label'], $meta['variant']) ?>
-                            <?php if ($cancellable): ?>
-                                <button type="button" data-client-cancel
-                                    data-id="<?= $reservationId ?>"
-                                    data-label="<?= htmlspecialchars($serviceLabel . ' — ' . $dateLabel, ENT_QUOTES, 'UTF-8') ?>"
-                                    class="<?= panel_button_classes('danger') ?> mt-2">
-                                    Anuluj
-                                </button>
-                            <?php endif; ?>
+                        </td>
+                        <td class="<?= PANEL_TD_CLASS ?>">
+                            <div class="flex flex-wrap justify-end gap-2">
+                                <?php if ($cancellable): ?>
+                                    <button type="button" data-client-cancel
+                                        data-id="<?= $reservationId ?>"
+                                        data-label="<?= htmlspecialchars($serviceLabel . ' — ' . $dateLabel, ENT_QUOTES, 'UTF-8') ?>"
+                                        class="<?= panel_button_classes('danger') ?>">
+                                        Anuluj
+                                    </button>
+                                <?php else: ?>
+                                    <span class="text-xs text-zinc-500 dark:text-zinc-400">—</span>
+                                <?php endif; ?>
+                            </div>
                         </td>
                     </tr>
                     <?php if ($comment !== null): ?>
                         <tr>
-                            <td colspan="6" class="<?= PANEL_TD_CLASS ?> text-xs text-zinc-500 dark:text-zinc-400">
-                                <span class="break-words" title="<?= htmlspecialchars($comment, ENT_QUOTES, 'UTF-8') ?>">
+                            <td colspan="7" class="<?= PANEL_TD_CLASS ?> text-xs">
+                                <span class="break-words text-zinc-500 dark:text-zinc-400" title="<?= htmlspecialchars($comment, ENT_QUOTES, 'UTF-8') ?>">
                                     <?= htmlspecialchars($commentShort, ENT_QUOTES, 'UTF-8') ?>
                                 </span>
                             </td>
@@ -134,12 +137,12 @@ function client_panel_reservation_table(
                     <?php endif; ?>
                     <?php if ($historyEvents !== []): ?>
                         <tr>
-                            <td colspan="6" class="<?= PANEL_TD_CLASS ?> text-xs text-zinc-500 dark:text-zinc-400">
+                            <td colspan="7" class="<?= PANEL_TD_CLASS ?> text-xs">
                                 <details>
                                     <summary class="cursor-pointer font-medium text-zinc-700 dark:text-zinc-300">
                                         Historia zmian (<?= count($historyEvents) ?>)
                                     </summary>
-                                    <ul class="mt-2 space-y-2">
+                                    <ul class="mt-2 space-y-2 text-zinc-500 dark:text-zinc-400">
                                         <?php foreach ($historyEvents as $event): ?>
                                             <?php
                                             $eventTime = (new DateTimeImmutable((string) $event['utworzono']))
@@ -200,7 +203,7 @@ panel_layout_head($user, 'Panel — WeFixIT', $user['rola'] === 'admin' ? 'clien
         ]); ?>
 
         <p id="client-reservations-error" role="alert"
-            class="hidden rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"></p>
+            class="mb-4 hidden <?= LAYOUT_ALERT_ERROR_CLASS ?>"></p>
 
         <?php if (!is_array($reservations)): ?>
             <?php panel_empty_state(
@@ -220,7 +223,7 @@ panel_layout_head($user, 'Panel — WeFixIT', $user['rola'] === 'admin' ? 'clien
                     <h2 id="client-reservations-upcoming-title"
                         class="mb-4 text-lg font-semibold tracking-tight">Nadchodzące</h2>
                     <?php if ($upcoming === []): ?>
-                        <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                        <p class="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/60 p-4 text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950/50 dark:text-zinc-400">
                             Brak nadchodzących rezerwacji.
                         </p>
                     <?php else: ?>
@@ -233,7 +236,7 @@ panel_layout_head($user, 'Panel — WeFixIT', $user['rola'] === 'admin' ? 'clien
                     <h2 id="client-reservations-history-title"
                         class="mb-4 text-lg font-semibold tracking-tight">Historia</h2>
                     <?php if ($historical === []): ?>
-                        <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                        <p class="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/60 p-4 text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950/50 dark:text-zinc-400">
                             Brak historycznych rezerwacji.
                         </p>
                     <?php else: ?>

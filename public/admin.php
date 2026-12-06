@@ -12,36 +12,19 @@ require_once dirname(__DIR__) . '/app/dashboard.php';
 
 $user = require_role(['admin']);
 $stats = admin_dashboard_stats();
-$basePath = auth_base_path();
-$profileUrl = $basePath . '/profil';
-$categoriesUrl = $basePath . '/kategorie';
-$servicesUrl = $basePath . '/uslugi';
-$employeesUrl = $basePath . '/pracownicy';
-$usersUrl = $basePath . '/uzytkownicy';
-$reservationsUrl = $basePath . '/rezerwacje';
-$logUrl = $basePath . '/log';
 
 panel_layout_head($user, 'Strona główna — WeFixIT', 'home');
 ?>
-<section class="<?= PANEL_CARD_WIDE_CLASS ?>">
+<section class="<?= PANEL_CARD_CLASS ?>">
     <?php
     panel_section_header(
         'Strona główna',
-        'Przegląd najważniejszych danych serwisu.',
-        [
-            ['label' => 'Kategorie', 'href' => $categoriesUrl],
-            ['label' => 'Usługi', 'href' => $servicesUrl],
-            ['label' => 'Pracownicy', 'href' => $employeesUrl],
-            ['label' => 'Użytkownicy', 'href' => $usersUrl],
-            ['label' => 'Rezerwacje', 'href' => $reservationsUrl],
-            ['label' => 'Dziennik zdarzeń', 'href' => $logUrl],
-            ['label' => 'Mój profil', 'href' => $profileUrl],
-        ]
+        'Przegląd najważniejszych danych serwisu.'
     );
     ?>
 
     <?php if (!$stats['available']): ?>
-        <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+        <div role="alert" class="<?= LAYOUT_ALERT_ERROR_CLASS ?>">
             Nie udało się pobrać statystyk. Spróbuj ponownie później.
         </div>
     <?php else: ?>

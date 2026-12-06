@@ -31,7 +31,7 @@ layout_head('Logowanie — WeFixIT');
             <span class="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-900 text-white shadow-sm dark:bg-zinc-50 dark:text-zinc-900">
                 <?= layout_logo('h-6 w-6') ?>
             </span>
-            <p class="text-xs font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">WeFixIT</p>
+            <p class="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">WeFixIT</p>
             <h1 class="mt-1 text-2xl font-semibold tracking-tight">Witaj ponownie</h1>
             <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Zaloguj się, aby przejść do panelu.</p>
         </div>
@@ -39,13 +39,13 @@ layout_head('Logowanie — WeFixIT');
         <form id="login-form" action="api/auth/login" method="post" class="space-y-4"
             data-role-paths="<?= $rolePathsJson ?>">
             <div>
-                <label for="email" class="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">E-mail</label>
+                <label for="email" class="<?= LAYOUT_LABEL_CLASS ?>">E-mail</label>
                 <input id="email" name="email" type="email" autocomplete="username" maxlength="254" required
                     class="<?= LAYOUT_INPUT_CLASS ?>">
             </div>
 
             <div>
-                <label for="password" class="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Hasło</label>
+                <label for="password" class="<?= LAYOUT_LABEL_CLASS ?>">Hasło</label>
                 <input id="password" name="password" type="password" autocomplete="current-password" required
                     class="<?= LAYOUT_INPUT_CLASS ?>">
             </div>

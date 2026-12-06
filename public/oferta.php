@@ -68,23 +68,24 @@ function oferta_view_list(
         }
         ?>>
         <?php if ($services === null): ?>
-            <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+            <div role="alert" class="<?= LAYOUT_ALERT_ERROR_CLASS ?>">
                 Nie udało się pobrać oferty. Spróbuj ponownie później.
             </div>
         <?php elseif ($services === []): ?>
-            <div class="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/60 p-8 text-center dark:border-zinc-800 dark:bg-zinc-950/50">
-                <?php if ($filtersActive): ?>
-                    <p class="text-sm font-medium text-zinc-900 dark:text-zinc-50">Brak usług dla wybranych filtrów</p>
-                    <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                        Zmień kategorię, frazę wyszukiwania lub filtr dostępności, aby zobaczyć inne usługi.
-                    </p>
-                <?php else: ?>
-                    <p class="text-sm font-medium text-zinc-900 dark:text-zinc-50">Brak usług w ofercie</p>
-                    <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                        Wybierz inną kategorię albo wróć do pełnej oferty.
-                    </p>
-                <?php endif; ?>
-            </div>
+            <?php
+            if ($filtersActive) {
+                panel_empty_state(
+                    'Brak usług dla wybranych filtrów',
+                    'Zmień kategorię, frazę wyszukiwania lub filtr dostępności, aby zobaczyć inne usługi.',
+                    ['label' => 'Wyczyść filtry', 'href' => $basePath . '/oferta', 'clear' => true]
+                );
+            } else {
+                panel_empty_state(
+                    'Brak usług w ofercie',
+                    'Wybierz inną kategorię albo wróć do pełnej oferty.'
+                );
+            }
+            ?>
         <?php else: ?>
             <div class="space-y-6">
                 <?php foreach ($categories ?? [] as $category): ?>
@@ -221,7 +222,7 @@ if ($user !== null) {
             </div>
         </form>
 
-        <p id="offer-error" role="alert" class="hidden rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200"></p>
+        <p id="offer-error" role="alert" class="mb-4 hidden <?= LAYOUT_ALERT_ERROR_CLASS ?>"></p>
 
         <?php oferta_view_list(
             $basePath,
@@ -243,7 +244,8 @@ if ($user !== null) {
     ?>
     <main class="mx-auto w-full max-w-xl p-4 sm:p-8">
         <header class="mb-6">
-            <div class="mb-4 flex items-center gap-2.5">
+            <a href="<?= htmlspecialchars($basePath . '/', ENT_QUOTES, 'UTF-8') ?>"
+                class="mb-4 inline-flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 dark:focus-visible:ring-zinc-700">
                 <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-white shadow-sm dark:bg-zinc-50 dark:text-zinc-900">
                     <?= layout_logo('h-5 w-5') ?>
                 </span>
@@ -251,7 +253,7 @@ if ($user !== null) {
                     <span class="block truncate text-sm font-semibold tracking-tight">WeFixIT</span>
                     <span class="block truncate text-xs text-zinc-500 dark:text-zinc-400">Serwis komputerowy</span>
                 </span>
-            </div>
+            </a>
 
             <h1 class="text-2xl font-semibold tracking-tight">Oferta usług</h1>
             <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">

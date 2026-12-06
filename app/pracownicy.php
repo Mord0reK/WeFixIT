@@ -22,43 +22,15 @@ const PRACOWNIK_USER_CHANGE_ERROR = 'Powiązanie konta jest niezmienne. Zmiana k
 const PRACOWNIK_HAS_DEPENDENCIES_ERROR = 'Pracownik ma powiązane usługi, godziny pracy, nieobecności lub rezerwacje. Zamiast usuwać, dezaktywuj profil.';
 const PRACOWNIK_ACTIVATE_ROLE_ERROR = 'Aktywacja profilu wymaga zmiany roli konta na pracownik.';
 
-function pracownicy_db(): ?PDO
-{
-    $pdo = $GLOBALS['pdo'] ?? null;
-
-    if (!$pdo instanceof PDO) {
-        error_log('Brak połączenia z bazą w module pracowników.');
-        return null;
-    }
-
-    return $pdo;
-}
-
 // Pola tekstowe przycinamy; brak wartości traktujemy jak pusty string.
 function pracownik_field(array $data, string $field): string
 {
-    $value = $data[$field] ?? null;
-
-    if (!is_string($value)) {
-        return '';
-    }
-
-    return trim($value);
+    return pagination_text_field($data, $field);
 }
 
 function pracownik_user_id_value(mixed $value): ?int
 {
-    if (is_int($value)) {
-        return $value > 0 ? $value : null;
-    }
-
-    if (is_string($value) && $value !== '' && ctype_digit($value)) {
-        $userId = (int) $value;
-
-        return $userId > 0 ? $userId : null;
-    }
-
-    return null;
+    return pagination_positive_int($value);
 }
 
 function pracownik_description_errors(mixed $description): array
@@ -92,7 +64,7 @@ function pracownik_user_errors(mixed $value, ?int $ignoreProfileId = null): arra
         return ['uzytkownik_id' => 'Wybierz konto pracownika.'];
     }
 
-    $pdo = pracownicy_db();
+    $pdo = app_db('pracowników');
 
     if ($pdo === null) {
         return ['uzytkownik_id' => 'Nie udało się sprawdzić konta pracownika.'];
@@ -153,9 +125,7 @@ function pracownik_errors(array $data, ?int $ignoreProfileId = null): array
 // Status filtru pochodzi wyłącznie z allowlisty, nigdy z dowolnego stringa klienta.
 function pracownik_filter_status(mixed $value): string
 {
-    $allowed = ['all', 'active', 'inactive'];
-
-    return is_string($value) && in_array($value, $allowed, true) ? $value : 'all';
+    return pagination_status_filter($value);
 }
 
 function pracownik_list_conditions(string $search, string $status = 'all'): array
@@ -233,7 +203,7 @@ function pracownik_list_row(array $row): array
 // Lista profili z danymi konta i licznikami zależności.
 function pracownicy_list(): ?array
 {
-    $pdo = pracownicy_db();
+    $pdo = app_db('pracowników');
 
     if ($pdo === null) {
         return null;
@@ -269,7 +239,7 @@ function pracownicy_list_paginated(
     string $status = 'all'
 ): ?array
 {
-    $pdo = pracownicy_db();
+    $pdo = app_db('pracowników');
 
     if ($pdo === null) {
         return null;
@@ -329,7 +299,7 @@ function pracownicy_list_paginated(
 
 function pracownik_find_by_id(int $id): ?array
 {
-    $pdo = pracownicy_db();
+    $pdo = app_db('pracowników');
 
     if ($id <= 0 || $pdo === null) {
         return null;
@@ -381,7 +351,7 @@ function pracownik_find_by_id(int $id): ?array
 // Konta z rolą pracownik, aktywne, bez profilu; opcjonalnie pomijamy wskazane konto.
 function pracownicy_available_accounts(?int $ignoreUserId = null): ?array
 {
-    $pdo = pracownicy_db();
+    $pdo = app_db('pracowników');
 
     if ($pdo === null) {
         return null;
@@ -428,7 +398,7 @@ function pracownicy_available_accounts(?int $ignoreUserId = null): ?array
 // Nowy profil domyślnie jest aktywny; aktywność można przekazać jawnie.
 function pracownik_create(array $data): int
 {
-    $pdo = pracownicy_db();
+    $pdo = app_db('pracowników');
 
     if ($pdo === null) {
         throw new RuntimeException('Brak połączenia z bazą.');
@@ -460,7 +430,7 @@ function pracownik_create(array $data): int
 // Aktualizuje wyłącznie opis i aktywność; powiązanie konta jest niezmienne.
 function pracownik_update(int $id, array $data): bool
 {
-    $pdo = pracownicy_db();
+    $pdo = app_db('pracowników');
 
     if ($id <= 0 || $pdo === null) {
         return false;
@@ -490,7 +460,7 @@ function pracownik_update(int $id, array $data): bool
 
 function pracownik_set_active(int $id, bool $active): bool
 {
-    $pdo = pracownicy_db();
+    $pdo = app_db('pracowników');
 
     if ($id <= 0 || $pdo === null) {
         return false;
@@ -513,7 +483,7 @@ function pracownik_set_active(int $id, bool $active): bool
 // Wszystkie tabele powiązane z pracownikiem blokują usunięcie profilu.
 function pracownik_has_dependencies(int $id): ?bool
 {
-    $pdo = pracownicy_db();
+    $pdo = app_db('pracowników');
 
     if ($id <= 0 || $pdo === null) {
         return null;
@@ -546,7 +516,7 @@ function pracownik_has_dependencies(int $id): ?bool
 // PDOException z kodem 23000 oznacza naruszenie klucza obcego przy wyścigu.
 function pracownik_delete(int $id): bool
 {
-    $pdo = pracownicy_db();
+    $pdo = app_db('pracowników');
 
     if ($id <= 0 || $pdo === null) {
         return false;

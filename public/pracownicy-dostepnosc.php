@@ -35,7 +35,7 @@ if ($employee === null) {
     panel_layout_head($user, 'Nie znaleziono pracownika — WeFixIT', 'employees');
     $employeesUrlSafe = htmlspecialchars($employeesUrl, ENT_QUOTES, 'UTF-8');
     ?>
-    <section class="<?= PANEL_CARD_WIDE_CLASS ?>">
+    <section class="<?= PANEL_CARD_CLASS ?>">
         <?php
         panel_section_header(
             'Nie znaleziono pracownika',
@@ -102,7 +102,7 @@ foreach ($schedule ?? [] as $dayEntries) {
 
 panel_layout_head($user, 'Dostępność pracownika — WeFixIT', 'employees');
 ?>
-<section id="employee-availability" class="<?= PANEL_CARD_WIDE_CLASS ?>"
+<section id="employee-availability" class="<?= PANEL_CARD_CLASS ?>"
     data-schedule-api="<?= htmlspecialchars($scheduleApi, ENT_QUOTES, 'UTF-8') ?>"
     data-absences-api="<?= htmlspecialchars($absencesApi, ENT_QUOTES, 'UTF-8') ?>"
     data-employee-id="<?= $employee['id'] ?>"
@@ -118,7 +118,7 @@ panel_layout_head($user, 'Dostępność pracownika — WeFixIT', 'employees');
     ?>
 
     <?php if (!$employee['aktywny']): ?>
-        <div class="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+        <div class="mb-5 <?= LAYOUT_ALERT_WARNING_CLASS ?>">
             <div class="mb-2"><?= panel_badge('Nieaktywny', 'neutral') ?></div>
             <p>Profil pracownika jest nieaktywny. Grafik i nieobecności nadal można edytować.</p>
         </div>
@@ -145,7 +145,7 @@ panel_layout_head($user, 'Dostępność pracownika — WeFixIT', 'employees');
             class="mt-3 hidden text-sm text-red-600 dark:text-red-400"></p>
 
         <?php if ($schedule === null): ?>
-            <div role="alert" class="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+            <div role="alert" class="mt-4 <?= LAYOUT_ALERT_ERROR_CLASS ?>">
                 Nie udało się pobrać grafiku pracownika. Spróbuj ponownie później.
             </div>
         <?php else: ?>
@@ -205,9 +205,7 @@ panel_layout_head($user, 'Dostępność pracownika — WeFixIT', 'employees');
                                                 data-active="<?= $entry['aktywne'] ? '1' : '0' ?>"
                                                 title="<?= $entry['aktywne'] ? 'Dezaktywuj' : 'Aktywuj' ?>"
                                                 aria-label="<?= $entry['aktywne'] ? 'Dezaktywuj' : 'Aktywuj' ?>">
-                                                <?= $entry['aktywne']
-                                                    ? 'Dezaktywuj'
-                                                    : panel_icon('circle-check', 'h-4 w-4 shrink-0') ?>
+                                                <?= $entry['aktywne'] ? 'Dezaktywuj' : 'Aktywuj' ?>
                                             </button>
                                             <button type="button"
                                                 class="<?= panel_button_classes('danger') ?>"
@@ -246,10 +244,10 @@ panel_layout_head($user, 'Dostępność pracownika — WeFixIT', 'employees');
         <p id="absence-action-error" role="alert"
             class="mt-3 hidden text-sm text-red-600 dark:text-red-400"></p>
         <p id="absence-action-warning" role="alert"
-            class="mt-3 hidden rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200"></p>
+            class="mt-3 hidden <?= LAYOUT_ALERT_WARNING_CLASS ?>"></p>
 
         <?php if ($absences === null): ?>
-            <div role="alert" class="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+            <div role="alert" class="mt-4 <?= LAYOUT_ALERT_ERROR_CLASS ?>">
                 Nie udało się pobrać nieobecności pracownika. Spróbuj ponownie później.
             </div>
         <?php elseif ($absences === []): ?>
@@ -318,7 +316,7 @@ panel_layout_head($user, 'Dostępność pracownika — WeFixIT', 'employees');
                         </p>
 
                         <?php if ($reservationCount > 0): ?>
-                            <p class="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+                            <p class="mt-2 <?= LAYOUT_ALERT_WARNING_CLASS ?>">
                                 <?= htmlspecialchars(pracownik_absence_warning_message($reservationCount), ENT_QUOTES, 'UTF-8') ?>
                             </p>
                         <?php endif; ?>
@@ -394,13 +392,14 @@ panel_drawer_start(
                     <button type="button"
                         class="<?= LAYOUT_INPUT_CLASS ?> items-center justify-between gap-2 text-left"
                         data-filter-toggle aria-expanded="false" aria-haspopup="true"
+                        aria-controls="schedule-start-menu"
                         aria-labelledby="schedule-start-label schedule-start-value">
                         <span id="schedule-start-value"
                             class="truncate text-zinc-400 dark:text-zinc-500"
                             data-picker-value data-placeholder="Wybierz godzinę">Wybierz godzinę</span>
                         <?= panel_icon('chevron-down', 'h-4 w-4 shrink-0 text-zinc-500') ?>
                     </button>
-                    <div class="<?= PANEL_FILTER_MENU_CLASS ?>" data-filter-menu>
+                    <div id="schedule-start-menu" class="<?= PANEL_FILTER_MENU_CLASS ?>" data-filter-menu>
                         <?php panel_filter_options(
                             'schedule-form',
                             'czas_rozpoczecia',
@@ -419,13 +418,14 @@ panel_drawer_start(
                     <button type="button"
                         class="<?= LAYOUT_INPUT_CLASS ?> items-center justify-between gap-2 text-left"
                         data-filter-toggle aria-expanded="false" aria-haspopup="true"
+                        aria-controls="schedule-end-menu"
                         aria-labelledby="schedule-end-label schedule-end-value">
                         <span id="schedule-end-value"
                             class="truncate text-zinc-400 dark:text-zinc-500"
                             data-picker-value data-placeholder="Wybierz godzinę">Wybierz godzinę</span>
                         <?= panel_icon('chevron-down', 'h-4 w-4 shrink-0 text-zinc-500') ?>
                     </button>
-                    <div class="<?= PANEL_FILTER_MENU_CLASS ?>" data-filter-menu>
+                    <div id="schedule-end-menu" class="<?= PANEL_FILTER_MENU_CLASS ?>" data-filter-menu>
                         <?php panel_filter_options(
                             'schedule-form',
                             'czas_zakonczenia',
@@ -472,6 +472,7 @@ panel_drawer_start(
                 $dateFieldName = $dateField['name'];
                 $dateFieldLabelId = $dateFieldId . '-label';
                 $dateFieldValueId = $dateFieldId . '-value';
+                $dateFieldMenuId = $dateFieldId . '-menu';
                 ?>
                 <div>
                     <span id="<?= $dateFieldLabelId ?>" class="<?= LAYOUT_LABEL_CLASS ?>">
@@ -481,29 +482,30 @@ panel_drawer_start(
                         <button type="button"
                             class="<?= LAYOUT_INPUT_CLASS ?> items-center justify-between gap-2 text-left"
                             data-filter-toggle aria-expanded="false" aria-haspopup="true"
+                            aria-controls="<?= $dateFieldMenuId ?>"
                             aria-labelledby="<?= $dateFieldLabelId . ' ' . $dateFieldValueId ?>">
                             <span id="<?= $dateFieldValueId ?>"
                                 class="truncate text-zinc-400 dark:text-zinc-500"
                                 data-picker-value data-placeholder="Wybierz datę">Wybierz datę</span>
                             <?= panel_icon('chevron-down', 'h-4 w-4 shrink-0 text-zinc-500') ?>
                         </button>
-                        <div class="<?= PANEL_FILTER_MENU_CLASS ?>" data-filter-menu>
+                        <div id="<?= $dateFieldMenuId ?>" class="<?= PANEL_FILTER_MENU_CLASS ?>" data-filter-menu>
                             <input type="hidden" id="<?= $dateFieldId ?>" name="<?= $dateFieldName ?>" value="">
                             <div class="p-1" data-date-calendar>
                                 <div class="mb-2 flex items-center justify-between gap-2">
                                     <button type="button" data-date-prev aria-label="Poprzedni miesiąc"
-                                        class="inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50">
+                                        class="inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:focus-visible:ring-zinc-700">
                                         <?= panel_icon('chevron-left', 'h-4 w-4 shrink-0') ?>
                                     </button>
                                     <span data-date-month class="text-sm font-medium text-zinc-900 dark:text-zinc-50"></span>
                                     <button type="button" data-date-next aria-label="Następny miesiąc"
-                                        class="inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50">
+                                        class="inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:focus-visible:ring-zinc-700">
                                         <?= panel_icon('chevron-right', 'h-4 w-4 shrink-0') ?>
                                     </button>
                                 </div>
                                 <div class="grid grid-cols-7 gap-1 text-center">
                                     <?php foreach (['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'] as $weekday): ?>
-                                        <span class="text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                                        <span class="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                                             <?= $weekday ?>
                                         </span>
                                     <?php endforeach; ?>
@@ -536,13 +538,14 @@ panel_drawer_start(
                 <button type="button"
                     class="<?= LAYOUT_INPUT_CLASS ?> items-center justify-between gap-2 text-left"
                     data-filter-toggle aria-expanded="false" aria-haspopup="true"
+                    aria-controls="absence-powod-menu"
                     aria-labelledby="absence-powod-label absence-powod-value">
                     <span id="absence-powod-value"
                         class="truncate text-zinc-400 dark:text-zinc-500"
                         data-picker-value data-placeholder="Wybierz powód">Wybierz powód</span>
                     <?= panel_icon('chevron-down', 'h-4 w-4 shrink-0 text-zinc-500') ?>
                 </button>
-                <div class="<?= PANEL_FILTER_MENU_CLASS ?>" data-filter-menu>
+                <div id="absence-powod-menu" class="<?= PANEL_FILTER_MENU_CLASS ?>" data-filter-menu>
                     <?php panel_filter_options(
                         'absence-form',
                         'powod',

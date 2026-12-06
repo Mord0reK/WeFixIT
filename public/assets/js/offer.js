@@ -33,6 +33,7 @@
 
     // Pełne literały klas, żeby Tailwind CLI wykrył je w plikach JavaScript.
     const PRIMARY_BUTTON_CLASS = 'inline-flex h-9 items-center justify-center gap-2 rounded-md bg-zinc-900 px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 dark:focus-visible:ring-offset-zinc-900';
+    const SECONDARY_BUTTON_CLASS = 'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-700 shadow-sm transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:focus-visible:ring-offset-zinc-900';
 
     // Odpowiednik number_format() z widoku: przecinek dziesiętny i spacja
     // jako separator tysięcy, żeby cena wyglądała identycznie jak w SSR.
@@ -58,6 +59,22 @@
         return element;
     }
 
+    function inboxIcon() {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '1.75');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('class', 'h-5 w-5');
+        // Stały literał SVG — odpowiednik ikony inbox z app/panel_ui.php.
+        svg.innerHTML = '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>';
+
+        return svg;
+    }
+
     function selectedCategoryId() {
         const checked = menu.querySelector('input[name="kategoria"]:checked');
 
@@ -78,13 +95,21 @@
 
     function emptyState() {
         const box = el('div', 'rounded-xl border border-dashed border-zinc-200 bg-zinc-50/60 p-8 text-center dark:border-zinc-800 dark:bg-zinc-950/50');
+        const iconWrap = el('span', 'mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300');
+        iconWrap.appendChild(inboxIcon());
+        box.appendChild(iconWrap);
 
         if (hasFilters()) {
-            box.appendChild(el('p', 'text-sm font-medium text-zinc-900 dark:text-zinc-50', 'Brak usług dla wybranych filtrów'));
+            box.appendChild(el('p', 'mt-3 text-sm font-medium text-zinc-900 dark:text-zinc-50', 'Brak usług dla wybranych filtrów'));
             box.appendChild(el('p', 'mt-1 text-sm text-zinc-500 dark:text-zinc-400',
                 'Zmień kategorię, frazę wyszukiwania lub filtr dostępności, aby zobaczyć inne usługi.'));
+
+            const clearButton = el('a', SECONDARY_BUTTON_CLASS + ' mt-4', 'Wyczyść filtry');
+            clearButton.href = clearLink ? (clearLink.getAttribute('href') || '#') : '#';
+            clearButton.setAttribute('data-clear-filters', '1');
+            box.appendChild(clearButton);
         } else {
-            box.appendChild(el('p', 'text-sm font-medium text-zinc-900 dark:text-zinc-50', 'Brak usług w ofercie'));
+            box.appendChild(el('p', 'mt-3 text-sm font-medium text-zinc-900 dark:text-zinc-50', 'Brak usług w ofercie'));
             box.appendChild(el('p', 'mt-1 text-sm text-zinc-500 dark:text-zinc-400',
                 'Wybierz inną kategorię albo wróć do pełnej oferty.'));
         }
@@ -277,15 +302,17 @@
     });
 
     // Czyszczenie przywraca neutralną kategorię i pustą frazę, po czym
-    // od razu pobieramy pełną ofertę.
-    form.addEventListener('click', function (event) {
+    // od razu pobieramy pełną ofertę — działa zarówno w formularzu, jak i w pustym stanie.
+    const clearScope = form.parentElement || form;
+
+    clearScope.addEventListener('click', function (event) {
         if (!(event.target instanceof Element)) {
             return;
         }
 
         const link = event.target.closest('[data-clear-filters]');
 
-        if (link === null || !form.contains(link)) {
+        if (link === null || !clearScope.contains(link)) {
             return;
         }
 

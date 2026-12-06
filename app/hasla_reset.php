@@ -23,18 +23,6 @@ const HASLO_RESET_MINUT_MIEDZY_ZADANIAMI = 2;
 // żeby strefy czasowe PHP nie wpływały na ważność.
 const HASLO_RESET_TTL_MINUT = 60;
 
-function hasla_reset_db(): ?PDO
-{
-    $pdo = $GLOBALS['pdo'] ?? null;
-
-    if (!$pdo instanceof PDO) {
-        error_log('Brak połączenia z bazą w module resetu hasła.');
-        return null;
-    }
-
-    return $pdo;
-}
-
 function haslo_reset_token_hash(string $token): string
 {
     return hash('sha256', mb_strtolower(trim($token)));
@@ -59,7 +47,7 @@ function haslo_reset_token_value(mixed $value): ?string
 // Konto szukamy tak jak przy logowaniu: po adresie po samym trim.
 function haslo_reset_user_by_email(string $email): ?array
 {
-    $pdo = hasla_reset_db();
+    $pdo = app_db('resetu hasła');
 
     if ($pdo === null) {
         return null;
@@ -100,7 +88,7 @@ function haslo_reset_user_by_email(string $email): ?array
 */
 function haslo_reset_create(int $userId): array
 {
-    $pdo = hasla_reset_db();
+    $pdo = app_db('resetu hasła');
 
     if ($userId <= 0 || $pdo === null) {
         return ['status' => 'error'];
@@ -238,7 +226,7 @@ function haslo_reset_link(string $token): string
 */
 function haslo_reset_apply(string $token, string $password): array
 {
-    $pdo = hasla_reset_db();
+    $pdo = app_db('resetu hasła');
 
     if ($pdo === null) {
         return ['status' => 'error'];

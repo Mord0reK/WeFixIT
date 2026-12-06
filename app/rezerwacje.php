@@ -23,6 +23,14 @@ const REZERWACJA_STATUSES = [
     'anulowana',
 ];
 
+const REZERWACJA_STATUS_META = [
+    'oczekujaca' => ['label' => 'Oczekująca', 'variant' => 'warning'],
+    'potwierdzona' => ['label' => 'Potwierdzona', 'variant' => 'neutral'],
+    'w_trakcie' => ['label' => 'W trakcie', 'variant' => 'warning'],
+    'zrealizowana' => ['label' => 'Zrealizowana', 'variant' => 'success'],
+    'anulowana' => ['label' => 'Anulowana', 'variant' => 'danger'],
+];
+
 /*
     Dopuszczalne przejścia odzwierciedlają kolejność realizacji usługi.
     Zrealizowana jest stanem końcowym, a anulowaną można tylko przywrócić
@@ -42,18 +50,6 @@ const REZERWACJA_ID_ERROR = 'Podaj identyfikator rezerwacji.';
 const REZERWACJA_STATUS_ERROR = 'Wybierz prawidłowy status rezerwacji.';
 const REZERWACJA_TRANSITION_ERROR = 'Nie można zmienić statusu rezerwacji w ten sposób.';
 
-function rezerwacje_db(): ?PDO
-{
-    $pdo = $GLOBALS['pdo'] ?? null;
-
-    if (!$pdo instanceof PDO) {
-        error_log('Brak połączenia z bazą w module rezerwacji.');
-        return null;
-    }
-
-    return $pdo;
-}
-
 function rezerwacja_status_value(mixed $value): ?string
 {
     return is_string($value) && in_array($value, REZERWACJA_STATUSES, true)
@@ -70,38 +66,12 @@ function rezerwacja_filter_status(mixed $value): string
 // Filtr identyfikatora akceptuje tylko dodatnią liczbę całkowitą.
 function rezerwacja_filter_id(mixed $value): int
 {
-    if (is_int($value)) {
-        return $value > 0 ? $value : 0;
-    }
-
-    if (is_string($value) && $value !== '' && ctype_digit($value)) {
-        $id = (int) $value;
-
-        return $id > 0 ? $id : 0;
-    }
-
-    return 0;
+    return pagination_positive_int($value) ?? 0;
 }
 
 function rezerwacja_filter_date(mixed $value): ?string
 {
-    if (!is_string($value)) {
-        return null;
-    }
-
-    $value = trim($value);
-
-    if (preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value) !== 1) {
-        return null;
-    }
-
-    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-
-    if ($date === false || $date->format('Y-m-d') !== $value) {
-        return null;
-    }
-
-    return $value;
+    return pagination_date_value($value);
 }
 
 // Filtr daty końcowej obejmuje cały dzień, także godziny po północy.
@@ -266,7 +236,7 @@ function rezerwacja_list_conditions(array $filters): array
 
 function rezerwacje_list(array $filters = []): ?array
 {
-    $pdo = rezerwacje_db();
+    $pdo = app_db('rezerwacji');
 
     if ($pdo === null) {
         return null;
@@ -312,7 +282,7 @@ function rezerwacje_list_paginated(
     int $size = 25
 ): ?array
 {
-    $pdo = rezerwacje_db();
+    $pdo = app_db('rezerwacji');
 
     if ($pdo === null) {
         return null;
@@ -378,7 +348,7 @@ function rezerwacje_list_paginated(
 
 function rezerwacja_find_by_id(int $id): ?array
 {
-    $pdo = rezerwacje_db();
+    $pdo = app_db('rezerwacji');
 
     if ($id <= 0 || $pdo === null) {
         return null;
@@ -409,11 +379,14 @@ function rezerwacja_find_by_id(int $id): ?array
     konflikty z pozostałymi rezerwacjami — w międzyczasie ten termin mógł
     zostać zajęty albo stracić dostępność.
 */
-function rezerwacja_set_status(int $id, string $targetStatus): array
-{
-    $pdo = rezerwacje_db();
+function rezerwacja_set_status(
+    int $id,
+    string $targetStatus,
+    ?int $requiredEmployeeId = null
+): array {
+    $pdo = app_db('rezerwacji');
 
-    if ($id <= 0 || $pdo === null) {
+    if ($id <= 0 || ($requiredEmployeeId !== null && $requiredEmployeeId <= 0) || $pdo === null) {
         return ['status' => 'error'];
     }
 
@@ -433,7 +406,10 @@ function rezerwacja_set_status(int $id, string $targetStatus): array
         $statement->execute(['id' => $id]);
         $row = $statement->fetch(PDO::FETCH_ASSOC);
 
-        if (!is_array($row)) {
+        if (
+            !is_array($row)
+            || ($requiredEmployeeId !== null && (int) $row['pracownik_id'] !== $requiredEmployeeId)
+        ) {
             $pdo->rollBack();
             return ['status' => 'not_found'];
         }
@@ -519,31 +495,26 @@ function rezerwacja_set_status(int $id, string $targetStatus): array
             }
         }
 
+        $cancelledExpr = $targetStatus === 'anulowana' ? 'NOW()' : 'NULL';
+        $statement = $pdo->prepare(
+            "UPDATE rezerwacje
+             SET status_rezerwacji = :status, anulowano = $cancelledExpr
+             WHERE id = :id"
+        );
+        $statement->execute([
+            'id' => $id,
+            'status' => $targetStatus,
+        ]);
+
+        $cancelledAt = null;
+
         if ($targetStatus === 'anulowana') {
-            $statement = $pdo->prepare(
-                'UPDATE rezerwacje
-                 SET status_rezerwacji = :status, anulowano = NOW()
-                 WHERE id = :id'
-            );
-            $statement->execute([
-                'id' => $id,
-                'status' => $targetStatus,
-            ]);
-        } else {
-            $statement = $pdo->prepare(
-                'UPDATE rezerwacje
-                 SET status_rezerwacji = :status, anulowano = NULL
-                 WHERE id = :id'
-            );
-            $statement->execute([
-                'id' => $id,
-                'status' => $targetStatus,
-            ]);
+            $statement = $pdo->prepare('SELECT anulowano FROM rezerwacje WHERE id = :id');
+            $statement->execute(['id' => $id]);
+            $value = $statement->fetchColumn();
+            $cancelledAt = is_string($value) && $value !== '' ? $value : null;
         }
 
-        $statement = $pdo->prepare('SELECT anulowano FROM rezerwacje WHERE id = :id');
-        $statement->execute(['id' => $id]);
-        $cancelledAt = $statement->fetchColumn();
         $pdo->commit();
 
         return [
@@ -551,7 +522,7 @@ function rezerwacja_set_status(int $id, string $targetStatus): array
             'id' => $id,
             'poprzedni_status' => $currentStatus,
             'nowy_status' => $targetStatus,
-            'anulowano' => is_string($cancelledAt) && $cancelledAt !== '' ? $cancelledAt : null,
+            'anulowano' => $cancelledAt,
         ];
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {

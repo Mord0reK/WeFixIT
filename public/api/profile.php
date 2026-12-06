@@ -26,9 +26,7 @@ if ($contentType !== 'application/json') {
 // Najpierw authentication (401), potem CSRF (403), żeby brak sesji był rozróżnialny.
 $user = require_api_login();
 
-if (!csrf_verify(csrf_token_from_request())) {
-    json_response(403, ['error' => 'Sesja formularza wygasła. Odśwież stronę i spróbuj ponownie.']);
-}
+csrf_require_header();
 
 try {
     $data = json_decode(file_get_contents('php://input'), false, 512, JSON_THROW_ON_ERROR);

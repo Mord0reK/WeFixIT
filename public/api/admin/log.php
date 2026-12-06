@@ -37,10 +37,5 @@ if ($result === null) {
 json_response(200, [
     'success' => true,
     'zdarzenia' => $result['items'],
-    'paginacja' => [
-        'strona' => $result['page'],
-        'rozmiar' => $result['size'],
-        'stron' => $result['pages'],
-        'razem' => $result['total'],
-    ],
+    'paginacja' => pagination_meta($result),
 ]);

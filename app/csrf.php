@@ -10,6 +10,7 @@ declare(strict_types=1);
     Token porównujemy przez hash_equals(), żeby nie dało się go odgadywać po czasie.
 */
 require_once __DIR__ . '/session.php';
+require_once __DIR__ . '/json.php';
 
 function csrf_start_session(): bool
 {
@@ -60,4 +61,12 @@ function csrf_token_from_request(): ?string
     $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
 
     return is_string($token) ? $token : null;
+}
+
+// Kończy żądanie API kodem 403, gdy nagłówek X-CSRF-Token jest brakujący lub niepoprawny.
+function csrf_require_header(): void
+{
+    if (!csrf_verify(csrf_token_from_request())) {
+        json_response(403, ['error' => 'Sesja formularza wygasła. Odśwież stronę i spróbuj ponownie.']);
+    }
 }
